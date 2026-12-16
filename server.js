@@ -7,7 +7,8 @@ const upload=multer({dest:'uploads/',limits:{fileSize:5e6,files:3}});
 const app=express();app.use(express.json());app.use(express.static('public'));
 const q=(t,p)=>pool.query(t,p);
 const wrap=f=>(req,res)=>f(req,res).catch(e=>{console.error(e);res.status(500).json({error:'Rakkoon sirnaa uumame'})});
-const LEVELS=['kutaa_magaalaa','aanaa','magaalaa'],up=l=>LEVELS[Math.min(LEVELS.indexOf(l)+1,2)];
+const LEVELS=['aanaa','kutaa_magaalaa','magaalaa','godina','naannoo'],up=l=>LEVELS[Math.min(LEVELS.indexOf(l)+1,LEVELS.length-1)];
+const ROLE_LEVEL={president:'naannoo',zone_leader:'godina',mayor:'magaalaa',subcity_leader:'kutaa_magaalaa',woreda_leader:'aanaa',higher_manager:null,admin_office:null,monitoring:null,team_leader:null,office_head:null,sysadmin:null};
 // Routing: yaadni eenyu irratti dhiyaate -> eenyu bira ga'a
 const ROUTES={office:['office_head','monitoring'],staff:['team_leader','office_head'],team_leader:['office_head'],office_head:['higher_manager','admin_office']};
 const SELF={team_leader:'team_leader',office_head:'office_head'}; // qaamni ofii isaa irratti yaada cufuu hin danda'u
@@ -39,6 +40,14 @@ const SITE=()=>process.env.SITE_URL||'';
 const audit=(u,a,f)=>q('insert into audit_trail(user_id,action,feedback_id) values($1,$2,$3)',[u,a,f]);
 
 app.get('/api/offices',wrap(async(_,res)=>res.json((await q('select * from offices order by id')).rows)));
+app.get('/api/regions',wrap(async(_,res)=>{
+ res.json({
+  states:(await q('select id,name from states order by name')).rows,
+  zones:(await q('select id,state_id,name from zones order by name')).rows,
+  cities:(await q('select id,state_id,name from cities order by name')).rows,
+  subCities:(await q('select id,city_id,name from sub_cities order by name')).rows,
+  woredas:(await q('select id,region_type,zone_id,sub_city_id,name from woredas order by name')).rows});
+}));
 
 app.post('/api/feedback',upload.array('files',3),wrap(async(req,res)=>{
  const b=req.body,anon=b.anonymous==='on'||b.anonymous==='true';
@@ -59,12 +68,29 @@ app.post('/api/feedback',upload.array('files',3),wrap(async(req,res)=>{
  res.json({tracking_no:no});
 }));
 
+app.post('/api/message',wrap(async(req,res)=>{
+ const body=String(req.body.body||'').trim();
+ if(!body)return res.status(400).json({error:'Ergaa kee barreessi'});
+ await q('insert into public_messages(name,contact,body) values($1,$2,$3)',[req.body.name||null,req.body.contact||null,body.slice(0,2000)]);
+ res.json({ok:true});
+}));
 app.get('/api/track/:no',wrap(async(req,res)=>{
- const f=(await q(`select f.id,tracking_no,kind,title,status,due_at,created_at,o.name office from feedbacks f join offices o on o.id=f.office_id where tracking_no=$1`,[req.params.no.toUpperCase()])).rows[0];
+ const no=req.params.no.toUpperCase();
+ if(!/^YU-[0-9A-F]{8}$/.test(no))return res.status(400).json({error:'Lakkoofsi hordoffii sirrii hin taane. Fakkeenya: YU-1A2B3C4D'});
+ const f=(await q(`select f.id,tracking_no,kind,title,status,due_at,created_at,o.name office from feedbacks f join offices o on o.id=f.office_id where tracking_no=$1`,[no])).rows[0];
  if(!f)return res.status(404).json({error:'Lakkoofsi hin argamne'});
  f.responses=(await q('select body,created_at from feedback_responses where feedback_id=$1 order by id',[f.id])).rows;
+ f.comments=(await q('select body,created_at from feedback_comments where feedback_id=$1 order by id',[f.id])).rows;
  f.rated=!!(await q('select 1 from feedback_ratings where feedback_id=$1',[f.id])).rowCount;
  delete f.id;res.json(f);
+}));
+app.post('/api/track/:no/comment',wrap(async(req,res)=>{
+ const body=String(req.body.body||'').trim();
+ if(!body)return res.status(400).json({error:'Yaada kee barreessi'});
+ const f=(await q('select id from feedbacks where tracking_no=$1',[req.params.no.toUpperCase()])).rows[0];
+ if(!f)return res.status(404).json({error:'Hin argamne'});
+ await q('insert into feedback_comments(feedback_id,body) values($1,$2)',[f.id,body.slice(0,2000)]);
+ res.json({ok:true});
 }));
 app.post('/api/track/:no/rate',wrap(async(req,res)=>{
  const s=+req.body.stars;if(!(s>=1&&s<=5))return res.status(400).json({error:'Urjii 1-5 filadhu'});
@@ -83,15 +109,21 @@ app.get('/api/stats',wrap(async(_,res)=>{
 app.post('/api/staff/login',wrap(async(req,res)=>{
  const u=(await q('select * from users where username=$1',[req.body.username])).rows[0];
  if(!u||!bcrypt.compareSync(req.body.password||'',u.password_hash))return res.status(401).json({error:'Maqaa ykn jecha icciitii dogoggora'});
- res.json({token:jwt.sign({id:u.id,role:u.role,office_id:u.office_id,level:u.level,name:u.name},SECRET,{expiresIn:'8h'}),name:u.name,role:u.role});
+ res.json({token:jwt.sign({id:u.id,role:u.role,office_id:u.office_id,level:u.level,name:u.name},SECRET,{expiresIn:'8h'}),id:u.id,name:u.name,role:u.role,level:u.level,office_id:u.office_id});
 }));
 const auth=(req,res,next)=>{try{req.user=jwt.verify((req.headers.authorization||'').slice(7),SECRET);next()}catch{res.status(401).json({error:'Duraan seeni'})}};
-const visible=`exists(select 1 from feedback_recipients r where r.feedback_id=f.id and ($1='sysadmin' or (r.role=$1
- and (r.office_id is null or r.office_id=$2) and (r.level is null or r.level=$3))))`;
+const visible=`($1='sysadmin'
+ or exists(select 1 from feedback_recipients r where r.feedback_id=f.id and (r.role=$1 and (r.office_id is null or r.office_id=$2) and (r.level is null or r.level=$3)))
+ or ($1='president')
+ or ($1='zone_leader' and f.level in ('godina','aanaa'))
+ or ($1='mayor' and f.level in ('magaalaa','kutaa_magaalaa','aanaa'))
+ or ($1='subcity_leader' and f.level in ('kutaa_magaalaa','aanaa'))
+ or ($1='woreda_leader' and f.level='aanaa'))`;
 const P=u=>[u.role,u.office_id,u.level];
+const MANAGER_ROLES=['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','monitoring','sysadmin'];
 
 app.get('/api/staff/feedback',auth,wrap(async(req,res)=>{
- res.json((await q(`select f.id,tracking_no,kind,target_type,title,status,due_at,created_at,o.name office from feedbacks f
+ res.json((await q(`select f.id,tracking_no,level,kind,target_type,title,status,due_at,created_at,o.name office from feedbacks f
   join offices o on o.id=f.office_id where ${visible} order by f.id desc limit 200`,P(req.user))).rows);
 }));
 app.get('/api/staff/feedback/:id',auth,wrap(async(req,res)=>{
@@ -118,11 +150,238 @@ app.get('/api/staff/file/:id',auth,wrap(async(req,res)=>{
  const a=(await q('select * from feedback_attachments where id=$1',[req.params.id])).rows[0];
  a?res.download(a.path,a.filename):res.sendStatus(404);
 }));
-app.post('/api/staff/users',auth,wrap(async(req,res)=>{
- if(req.user.role!=='sysadmin')return res.sendStatus(403);
- const b=req.body;
- await q('insert into users(name,username,password_hash,role,office_id,level) values($1,$2,$3,$4,$5,$6)',[b.name,b.username,bcrypt.hashSync(b.password,10),b.role,b.office_id||null,b.level||null]);
+const onlyAdmin=(req,res,next)=>req.user.role==='sysadmin'?next():res.sendStatus(403);
+
+// ---- Naannoo: state -> (zone -> woreda) OR (city -> sub-city -> woreda) ----
+const REGION_TABLES={state:'states',zone:'zones',city:'cities',subcity:'sub_cities',woreda:'woredas'};
+app.get('/api/staff/regions',auth,wrap(async(_,res)=>{
+ res.json({
+  states:(await q('select id,name from states order by name')).rows,
+  zones:(await q('select id,state_id,name from zones order by name')).rows,
+  cities:(await q('select id,state_id,name from cities order by name')).rows,
+  subCities:(await q('select id,city_id,name from sub_cities order by name')).rows,
+  woredas:(await q('select id,region_type,zone_id,sub_city_id,name from woredas order by name')).rows});
+}));
+app.post('/api/staff/regions',auth,onlyAdmin,wrap(async(req,res)=>{
+ const b=req.body||{},name=String(b.name||'').trim();
+ if(!name)return res.status(400).json({error:'Maqaa galchi'});
+ try{
+  if(b.type==='state')await q('insert into states(name) values($1)',[name]);
+  else if(b.type==='zone')await q('insert into zones(state_id,name) values($1,$2)',[b.state_id?+b.state_id:null,name]);
+  else if(b.type==='city')await q('insert into cities(state_id,name) values($1,$2)',[b.state_id?+b.state_id:null,name]);
+  else if(b.type==='subcity'){
+   if(!b.city_id)return res.status(400).json({error:'Magaalaa filadhu'});
+   await q('insert into sub_cities(city_id,name) values($1,$2)',[+b.city_id,name]);
+  }else if(b.type==='woreda'){
+   if(b.under==='zone'){
+    if(!b.zone_id)return res.status(400).json({error:'Godina filadhu'});
+    await q("insert into woredas(region_type,zone_id,name) values('zone',$1,$2)",[+b.zone_id,name]);
+   }else if(b.under==='city'){
+    if(!b.city_id)return res.status(400).json({error:'Magaalaa filadhu'});
+    if(!b.sub_city_id)return res.status(400).json({error:'Kutaa magaalaa filadhu'});
+    if(!(await q('select 1 from sub_cities where id=$1 and city_id=$2',[+b.sub_city_id,+b.city_id])).rowCount)
+     return res.status(400).json({error:'Kutaa magaalaa filatame magaalaa kana keessa hin jiru'});
+    await q("insert into woredas(region_type,sub_city_id,name) values('city',$1,$2)",[+b.sub_city_id,name]);
+   }else return res.status(400).json({error:'Aanaa eessatti akka galchu filadhu'});
+  }else return res.status(400).json({error:'Gosa sirrii hin taane'});
+  res.json({ok:true});
+ }catch(e){if(e.code==='23505')return res.status(400).json({error:'Maqaan kun duraan jira'});throw e;}
+}));
+app.delete('/api/staff/regions/:type/:id',auth,onlyAdmin,wrap(async(req,res)=>{
+ const tbl=REGION_TABLES[req.params.type];
+ if(!tbl)return res.status(400).json({error:'Gosa sirrii hin taane'});
+ await q(`delete from ${tbl} where id=$1`,[+req.params.id]);
  res.json({ok:true});
+}));
+
+async function normalizeRegion(b){
+ const r={region_type:null,state_id:null,zone_id:null,city_id:null,sub_city_id:null,woreda_id:null};
+ if(!b.region_type)return r;
+ if(!['state','zone','city'].includes(b.region_type))return {error:'Gosa naannoo sirrii hin taane'};
+ r.region_type=b.region_type;
+ if(b.state_id){ if(!(await q('select 1 from states where id=$1',[+b.state_id])).rowCount)return {error:'Naannoo hin argamne'}; r.state_id=+b.state_id; }
+ if(b.region_type==='state'){
+  if(!r.state_id)return {error:'Naannoo filadhu'};
+  return r;
+ }
+ if(b.region_type==='zone'){
+  if(!b.zone_id)return {error:'Godina filadhu'};
+  const z=(await q('select id,state_id from zones where id=$1',[+b.zone_id])).rows[0];
+  if(!z)return {error:'Godina hin argamne'}; r.zone_id=+b.zone_id; r.state_id=r.state_id||z.state_id||null;
+  if(b.woreda_id){
+   if(!(await q("select 1 from woredas where id=$1 and region_type='zone' and zone_id=$2",[+b.woreda_id,r.zone_id])).rowCount)
+    return {error:'Aanaan filatame godina kana keessa hin jiru'};
+   r.woreda_id=+b.woreda_id;
+  }
+ }else{
+  if(!b.city_id)return {error:'Magaalaa filadhu'};
+  const c=(await q('select id,state_id from cities where id=$1',[+b.city_id])).rows[0];
+  if(!c)return {error:'Magaalaa hin argamne'}; r.city_id=+b.city_id; r.state_id=r.state_id||c.state_id||null;
+  if(b.sub_city_id){
+   if(!(await q('select 1 from sub_cities where id=$1 and city_id=$2',[+b.sub_city_id,r.city_id])).rowCount)
+    return {error:'Kutaan magaalaa filatame magaalaa kana keessa hin jiru'};
+   r.sub_city_id=+b.sub_city_id;
+   if(b.woreda_id){
+    if(!(await q("select 1 from woredas where id=$1 and region_type='city' and sub_city_id=$2",[+b.woreda_id,r.sub_city_id])).rowCount)
+     return {error:'Aanaan filatame kutaa magaalaa kana keessa hin jiru'};
+    r.woreda_id=+b.woreda_id;
+   }
+  } else if(b.woreda_id) return {error:'Kutaa magaalaa filadhu'};
+ }
+ return r;
+}
+const RANK=v=>v?String(v).trim().slice(0,100):null;
+
+app.get('/api/staff/users',auth,onlyAdmin,wrap(async(_,res)=>{
+ res.json((await q(`select u.id,u.name,u.username,u.role,u.office_id,u.level,u.email,u.region_type,u.state_id,u.zone_id,u.city_id,u.sub_city_id,u.woreda_id,u.rank,
+  o.name office,st.name state_name,z.name zone_name,c.name city_name,sc.name sub_city_name,w.name woreda_name from users u
+  left join offices o on o.id=u.office_id left join states st on st.id=u.state_id left join zones z on z.id=u.zone_id left join cities c on c.id=u.city_id
+  left join sub_cities sc on sc.id=u.sub_city_id left join woredas w on w.id=u.woreda_id order by u.id`)).rows);
+}));
+app.post('/api/staff/users',auth,onlyAdmin,wrap(async(req,res)=>{
+ const b=req.body;
+ if(!b.name||!b.username||!b.password||!b.role||!b.email||!b.region_type)return res.status(400).json({error:'Bakka duwwaa guuti'});
+ const r=await normalizeRegion(b);if(r.error)return res.status(400).json({error:r.error});
+ await q(`insert into users(name,username,password_hash,role,office_id,level,email,rank,region_type,state_id,zone_id,city_id,sub_city_id,woreda_id)
+  values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+  [b.name,b.username,bcrypt.hashSync(b.password,10),b.role,b.office_id||null,b.level||null,String(b.email).trim().slice(0,200),
+   RANK(b.rank),r.region_type,r.state_id,r.zone_id,r.city_id,r.sub_city_id,r.woreda_id]);
+ res.json({ok:true});
+}));
+app.put('/api/staff/users/:id',auth,onlyAdmin,wrap(async(req,res)=>{
+ const b=req.body,cur=(await q('select * from users where id=$1',[req.params.id])).rows[0];
+ if(!cur)return res.status(404).json({error:'Hin argamne'});
+ const m={...cur,...b};
+ if(b.region_type!==undefined){m.region_type=b.region_type;m.state_id=b.state_id;m.zone_id=b.zone_id;m.city_id=b.city_id;m.sub_city_id=b.sub_city_id;m.woreda_id=b.woreda_id}
+ const r=await normalizeRegion(m);if(r.error)return res.status(400).json({error:r.error});
+ await q(`update users set name=$1,username=$2,role=$3,office_id=$4,level=$5,email=$6,rank=$7,region_type=$8,state_id=$9,zone_id=$10,city_id=$11,sub_city_id=$12,woreda_id=$13 where id=$14`,
+  [b.name||cur.name,b.username||cur.username,b.role||cur.role,
+   b.office_id===undefined?cur.office_id:(b.office_id||null),b.level===undefined?cur.level:(b.level||null),
+   b.email!==undefined?String(b.email||'').trim().slice(0,200):cur.email,
+   b.rank===undefined?RANK(cur.rank):RANK(b.rank),r.region_type,r.state_id,r.zone_id,r.city_id,r.sub_city_id,r.woreda_id,req.params.id]);
+ if(b.password)await q('update users set password_hash=$1 where id=$2',[bcrypt.hashSync(b.password,10),req.params.id]);
+ res.json({ok:true});
+}));
+app.delete('/api/staff/users/:id',auth,onlyAdmin,wrap(async(req,res)=>{
+ const id=+req.params.id;
+ if(id===+req.user.id)return res.status(400).json({error:'Ofii kee haquu hin dandeessu'});
+ await q('delete from staff_message_files where message_id in (select id from staff_messages where from_user_id=$1 or to_user_id=$1)',[id]);
+ await q('delete from staff_messages where from_user_id=$1 or to_user_id=$1',[id]);
+ await q('update feedback_responses set user_id=null where user_id=$1',[id]);
+ await q('delete from users where id=$1',[id]);
+ res.json({ok:true});
+}));
+
+// ---- Istaatistiksii fi garaafii gosa yaadaa ----
+// Office heads/leaders see own office. Managers see scope under their jurisdiction by level.
+function scopeSql(u){
+ if(['office_head','team_leader'].includes(u.role))return {sql:'f.office_id=$1',p:[u.office_id],byOffice:true};
+ if(u.role==='sysadmin'||u.role==='monitoring')return {sql:'true',p:[]};
+ const lvl=ROLE_LEVEL[u.role]||u.level;
+ if(lvl==='aanaa')return {sql:"f.level='aanaa'",p:[]};
+ if(lvl==='kutaa_magaalaa')return {sql:"f.level in ('kutaa_magaalaa','aanaa')",p:[]};
+ if(lvl==='magaalaa')return {sql:"f.level in ('magaalaa','kutaa_magaalaa','aanaa')",p:[]};
+ if(lvl==='godina')return {sql:"f.level in ('godina','aanaa')",p:[]};
+ if(lvl==='naannoo')return {sql:'true',p:[]};
+ return {sql:'true',p:[]};
+}
+app.get('/api/staff/stats',auth,wrap(async(req,res)=>{
+ const {sql,p,byOffice}=scopeSql(req.user);
+ const total=(await q(`select count(*)::int n from feedbacks f where ${sql}`,p)).rows[0].n;
+ const kinds=(await q(`select kind,count(*)::int n from feedbacks f where ${sql} group by kind`,p)).rows;
+ const status=(await q(`select status,count(*)::int n from feedbacks f where ${sql} group by status`,p)).rows;
+ let offices;
+ if(byOffice)offices=(await q(`select o.name,count(f.id)::int n,round(avg(r.stars),1) rating from offices o
+  left join feedbacks f on f.office_id=o.id left join feedback_ratings r on r.feedback_id=f.id
+  where o.id=$1 group by o.id,o.name`,[req.user.office_id])).rows;
+ else{
+  offices=(await q(`select o.name,count(f.id)::int n,round(avg(r.stars),1) rating from offices o
+   left join feedbacks f on f.office_id=o.id and ${sql} left join feedback_ratings r on r.feedback_id=f.id
+   group by o.id,o.name order by n desc,o.name`,p)).rows;
+  if(sql!=='true')offices=offices.filter(o=>o.n>0);
+ }
+ res.json({total,kinds,status,offices});
+}));
+
+// ---- Ranking: managers rank child administrative units under their jurisdiction ----
+function childRankConfig(u){
+ const role=u.role, lvl=ROLE_LEVEL[role]||u.level;
+ if(role==='president'||lvl==='naannoo'){
+  return {title:'state',
+   sql:`select f.level as unit_level, o.name as unit_name, count(f.id)::int n, round(avg(r.stars),1) rating
+    from offices o left join feedbacks f on f.office_id=o.id
+    left join feedback_ratings r on r.feedback_id=f.id
+    group by f.level,o.id,o.name having count(f.id)>0 order by f.level, n desc, rating desc nulls last`,p:[]};
+ }
+ if(role==='zone_leader'||lvl==='godina'){
+  return {title:'zone',
+   sql:`select f.level as unit_level, o.name as unit_name, count(f.id)::int n, round(avg(r.stars),1) rating
+    from offices o left join feedbacks f on f.office_id=o.id and f.level in ('godina','aanaa')
+    left join feedback_ratings r on r.feedback_id=f.id
+    group by f.level,o.id,o.name having count(f.id)>0 order by f.level, n desc, rating desc nulls last`,p:[]};
+ }
+ if(role==='mayor'||lvl==='magaalaa'){
+  return {title:'city',
+   sql:`select f.level as unit_level, o.name as unit_name, count(f.id)::int n, round(avg(r.stars),1) rating
+    from offices o left join feedbacks f on f.office_id=o.id and f.level in ('magaalaa','kutaa_magaalaa','aanaa')
+    left join feedback_ratings r on r.feedback_id=f.id
+    group by f.level,o.id,o.name having count(f.id)>0 order by f.level, n desc, rating desc nulls last`,p:[]};
+ }
+ if(role==='subcity_leader'||lvl==='kutaa_magaalaa'){
+  return {title:'subcity',
+   sql:`select f.level as unit_level, o.name as unit_name, count(f.id)::int n, round(avg(r.stars),1) rating
+    from offices o left join feedbacks f on f.office_id=o.id and f.level in ('kutaa_magaalaa','aanaa')
+    left join feedback_ratings r on r.feedback_id=f.id
+    group by f.level,o.id,o.name having count(f.id)>0 order by f.level, n desc, rating desc nulls last`,p:[]};
+ }
+ if(role==='woreda_leader'||lvl==='aanaa'){
+  return {title:'woreda',
+   sql:`select 'aanaa'::text as unit_level, o.name as unit_name, count(f.id)::int n, round(avg(r.stars),1) rating
+    from offices o left join feedbacks f on f.office_id=o.id and f.level='aanaa'
+    left join feedback_ratings r on r.feedback_id=f.id
+    group by o.id,o.name order by n desc, rating desc nulls last`,p:[]};
+ }
+ return null;
+}
+app.get('/api/staff/ranking',auth,wrap(async(req,res)=>{
+ const cfg=childRankConfig(req.user);
+ if(!cfg)return res.json({title:null,items:[]});
+ const rows=(await q(cfg.sql,cfg.p)).rows;
+ const items=rows.filter(r=>r.unit_name).map(r=>({level:r.unit_level,name:r.unit_name,count:+r.n,rating:r.rating}));
+ res.json({title:cfg.title,items});
+}));
+
+// ---- Ergaa/suggestion hojjettootaa gidduutti (faayilii waliin) ----
+app.get('/api/staff/recipients',auth,wrap(async(req,res)=>{
+ const u=req.user;let rows;
+ if(u.role==='team_leader')rows=(await q(`select id,name,role from users where role='office_head' and (office_id=$1 or office_id is null) and id<>$2 order by name`,[u.office_id,u.id])).rows;
+ else if(u.role==='office_head')rows=(await q(`select id,name,role from users where role='team_leader' and (office_id=$1 or office_id is null) and id<>$2 order by name`,[u.office_id,u.id])).rows;
+ else rows=(await q('select id,name,role from users where id<>$1 order by role,name',[u.id])).rows;
+ res.json(rows);
+}));
+app.get('/api/staff/messages',auth,wrap(async(req,res)=>{
+ const me=req.user.id;
+ const rows=(await q(`select m.id,m.body,m.created_at,m.from_user_id,m.to_user_id,fu.name from_name,tu.name to_name
+  from staff_messages m join users fu on fu.id=m.from_user_id join users tu on tu.id=m.to_user_id
+  where m.from_user_id=$1 or m.to_user_id=$1 order by m.id desc limit 200`,[me])).rows;
+ const ids=rows.map(r=>r.id),files=ids.length?(await q('select id,message_id,filename from staff_message_files where message_id=any($1)',[ids])).rows:[];
+ for(const r of rows)r.files=files.filter(f=>f.message_id===r.id);
+ res.json(rows);
+}));
+app.post('/api/staff/messages',auth,upload.array('files',3),wrap(async(req,res)=>{
+ const to=+req.body.to_user_id;
+ if(!to||!req.body.body)return res.status(400).json({error:'Bakka duwwaa guuti'});
+ if(!(await q('select 1 from users where id=$1',[to])).rowCount)return res.status(400).json({error:'Fayyadamaan hin argamne'});
+ const id=(await q('insert into staff_messages(from_user_id,to_user_id,body) values($1,$2,$3) returning id',[req.user.id,to,req.body.body])).rows[0].id;
+ for(const f of req.files||[])await q('insert into staff_message_files(message_id,filename,path) values($1,$2,$3)',[id,f.originalname,f.path]);
+ res.json({ok:true});
+}));
+app.get('/api/staff/messages/file/:id',auth,wrap(async(req,res)=>{
+ const a=(await q('select * from staff_message_files where id=$1',[req.params.id])).rows[0];
+ a?res.download(a.path,a.filename):res.sendStatus(404);
+}));
+app.get('/api/staff/public-messages',auth,wrap(async(_,res)=>{
+ res.json((await q('select id,name,contact,body,status,created_at from public_messages order by id desc limit 200')).rows);
 }));
 
 // Deebii yeroo isaa eeggate hin kennamne -> sadarkaa ol'aanaatti dabarsuu
