@@ -10,10 +10,16 @@ function show(id,on){const el=$(id); if(el) el.hidden=!on;}
 function setOpts(sel,items,ph,auto){ if(!sel) return; sel.innerHTML=opt(items,ph); if(auto && items.length>0) sel.value=String(items[0].id); }
 function syncLevel(){const el=$('#level'); if(!el) return; if($('#pWoreda')?.value) el.value='aanaa'; else if($('#pSub')?.value) el.value='kutaa_magaalaa'; else if($('#pCity')?.value) el.value='magaalaa'; else if($('#pState')?.value) el.value='naannoo'; else el.value='aanaa';}
 function setPath(){const parts=[]; const s=REG.states.find(x=>String(x.id)===$('#pState')?.value); if(s)parts.push(t('region.state')+': '+s.name);
+ const z=REG.zones&&REG.zones.find(x=>String(x.id)===$('#pZone')?.value); if(z)parts.push(t('region.zone')+': '+z.name);
  const c=REG.cities.find(x=>String(x.id)===$('#pCity')?.value); if(c)parts.push(t('region.city')+': '+c.name);
  const sc=REG.subCities.find(x=>String(x.id)===$('#pSub')?.value); if(sc)parts.push(t('region.subCity')+': '+sc.name);
  const w=REG.woredas.find(x=>String(x.id)===$('#pWoreda')?.value); if(w)parts.push(t('region.woreda')+': '+w.name);
- const loc=parts.join(' -> '); $('#locPath').textContent=loc; const ln=$('#locationName'); if(ln) ln.value=loc; syncLevel();}
+ const loc=parts.join(' -> ');
+ const specific=(w&&w.name)||(sc&&sc.name)||(c&&c.name)||(z&&z.name)||(s&&s.name)||'';
+  $('#locPath').textContent=loc; const ln=$('#locationName'); if(ln) ln.value=specific;
+  const ids={locationStateId:s&&s.id,locationZoneId:z&&z.id,locationCityId:c&&c.id,locationSubId:sc&&sc.id,locationWoredaId:w&&w.id};
+  for(const [id,val] of Object.entries(ids)){const el=$('#'+id); if(el) el.value=val||'';}
+  syncLevel();}
 function fillCities(auto){const sid=$('#pState').value; let cs=REG.cities.filter(c=>!sid||!c.state_id||String(c.state_id)===sid); if(!cs.length) cs=REG.cities.slice(); setOpts($('#pCity'),cs,'-- Select city --',auto); if($('#pCity').value) fillSubs(auto); else { setOpts($('#pSub'),[], '-- Select sub-city --', false); setOpts($('#pWoreda'),[], '-- Select woreda --', false); setPath(); } }
 function fillSubs(auto){const cid=$('#pCity').value; const ss=cid?REG.subCities.filter(s=>String(s.city_id)===cid):[]; setOpts($('#pSub'),ss,cid?'-- Select sub-city --':'-- Select city first --',auto); if($('#pSub').value) fillCityWoredas(auto); else { setOpts($('#pWoreda'),[], cid?'-- Select woreda --':'-- Select sub-city first --', false); setPath(); } }
 function fillCityWoredas(auto){const sid=$('#pSub').value; const ws=sid?REG.woredas.filter(w=>w.region_type==='city'&&String(w.sub_city_id)===sid):[]; setOpts($('#pWoreda'),ws,sid?'-- Select woreda --':'-- Select sub-city first --',auto); setPath();}

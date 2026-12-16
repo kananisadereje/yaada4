@@ -9,6 +9,7 @@ const q=(t,p)=>pool.query(t,p);
 const wrap=f=>(req,res)=>f(req,res).catch(e=>{console.error(e);res.status(500).json({error:'Rakkoon sirnaa uumame'})});
 const LEVELS=['aanaa','kutaa_magaalaa','magaalaa','godina','naannoo'],up=l=>LEVELS[Math.min(LEVELS.indexOf(l)+1,LEVELS.length-1)];
 const ROLE_LEVEL={president:'naannoo',zone_leader:'godina',mayor:'magaalaa',subcity_leader:'kutaa_magaalaa',woreda_leader:'aanaa',higher_manager:null,admin_office:null,monitoring:null,team_leader:null,office_head:null,sysadmin:null};
+const REGION_LEADER_ROLES=['president','zone_leader','mayor','subcity_leader','woreda_leader'];
 // Routing: yaadni eenyu irratti dhiyaate -> eenyu bira ga'a
 const ROUTES={office:['office_head','monitoring'],staff:['team_leader','office_head'],team_leader:['office_head'],office_head:['higher_manager','admin_office']};
 const SELF={team_leader:'team_leader',office_head:'office_head'}; // qaamni ofii isaa irratti yaada cufuu hin danda'u
@@ -54,10 +55,12 @@ app.post('/api/feedback',upload.array('files',3),wrap(async(req,res)=>{
  if(!b.office_id||!b.kind||!b.title||!b.body||!ROUTES[b.target_type]||!LEVELS.includes(b.level))
   return res.status(400).json({error:'Bakka duwwaa hunda guuti'});
  const no='YU-'+crypto.randomBytes(4).toString('hex').toUpperCase();
- const location=String(b.location_name||'').trim().slice(0,200)||null;
- const id=(await q(`insert into feedbacks(tracking_no,level,office_id,kind,target_type,title,body,anonymous,contact_name,phone,email,location_name,due_at)
-  values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now()+interval '7 days') returning id`,
-  [no,b.level,b.office_id,b.kind,b.target_type,b.title,b.body,anon,anon?null:b.name,anon?null:b.phone,anon?null:b.email,location])).rows[0].id;
+  const location=String(b.location_name||'').trim().slice(0,200)||null;
+  const locId=v=>{const n=parseInt(v,10);return Number.isFinite(n)?n:null};
+  const id=(await q(`insert into feedbacks(tracking_no,level,office_id,kind,target_type,title,body,anonymous,contact_name,phone,email,location_name,state_id,zone_id,city_id,sub_city_id,woreda_id,due_at)
+   values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,now()+interval '7 days') returning id`,
+   [no,b.level,b.office_id,b.kind,b.target_type,b.title,b.body,anon,anon?null:b.name,anon?null:b.phone,anon?null:b.email,location,
+    locId(b.state_id),locId(b.zone_id),locId(b.city_id),locId(b.sub_city_id),locId(b.woreda_id)])).rows[0].id;
  for(const role of ROUTES[b.target_type]){
   const lvl=role==='monitoring'?null:role==='higher_manager'?up(b.level):b.level;
   const off=['team_leader','office_head'].includes(role)?b.office_id:null;
@@ -111,17 +114,17 @@ app.get('/api/stats',wrap(async(_,res)=>{
 app.post('/api/staff/login',wrap(async(req,res)=>{
  const u=(await q('select * from users where username=$1',[req.body.username])).rows[0];
  if(!u||!bcrypt.compareSync(req.body.password||'',u.password_hash))return res.status(401).json({error:'Maqaa ykn jecha icciitii dogoggora'});
- res.json({token:jwt.sign({id:u.id,role:u.role,office_id:u.office_id,level:u.level,name:u.name},SECRET,{expiresIn:'8h'}),id:u.id,name:u.name,role:u.role,level:u.level,office_id:u.office_id});
+  res.json({token:jwt.sign({id:u.id,role:u.role,office_id:u.office_id,level:u.level,name:u.name,region_type:u.region_type,state_id:u.state_id,zone_id:u.zone_id,city_id:u.city_id,sub_city_id:u.sub_city_id,woreda_id:u.woreda_id},SECRET,{expiresIn:'8h'}),id:u.id,name:u.name,role:u.role,level:u.level,office_id:u.office_id});
 }));
 const auth=(req,res,next)=>{try{req.user=jwt.verify((req.headers.authorization||'').slice(7),SECRET);next()}catch{res.status(401).json({error:'Duraan seeni'})}};
 const visible=`($1='sysadmin'
  or exists(select 1 from feedback_recipients r where r.feedback_id=f.id and (r.role=$1 and (r.office_id is null or r.office_id=$2) and (r.level is null or r.level=$3)))
- or ($1='president')
- or ($1='zone_leader' and f.level in ('godina','aanaa'))
- or ($1='mayor' and f.level in ('magaalaa','kutaa_magaalaa','aanaa'))
- or ($1='subcity_leader' and f.level in ('kutaa_magaalaa','aanaa'))
- or ($1='woreda_leader' and f.level='aanaa'))`;
-const P=u=>[u.role,u.office_id,u.level];
+ or ($1='president' and ($4 is null or f.state_id is null or f.state_id=$4))
+ or ($1='zone_leader' and f.level in ('godina','aanaa') and ($4 is null or f.state_id is null or f.state_id=$4) and ($5 is null or f.zone_id is null or f.zone_id=$5))
+ or ($1='mayor' and f.level in ('magaalaa','kutaa_magaalaa','aanaa') and ($4 is null or f.state_id is null or f.state_id=$4) and ($6 is null or f.city_id is null or f.city_id=$6))
+ or ($1='subcity_leader' and f.level in ('kutaa_magaalaa','aanaa') and ($4 is null or f.state_id is null or f.state_id=$4) and ($6 is null or f.city_id is null or f.city_id=$6) and ($7 is null or f.sub_city_id is null or f.sub_city_id=$7))
+ or ($1='woreda_leader' and f.level='aanaa' and ($4 is null or f.state_id is null or f.state_id=$4) and ($6 is null or f.city_id is null or f.city_id=$6) and ($7 is null or f.sub_city_id is null or f.sub_city_id=$7) and ($8 is null or f.woreda_id is null or f.woreda_id=$8)))`;
+const P=u=>[u.role,u.office_id,u.level,u.state_id||null,u.zone_id||null,u.city_id||null,u.sub_city_id||null,u.woreda_id||null];
 const MANAGER_ROLES=['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','monitoring','sysadmin'];
 
 app.get('/api/staff/feedback',auth,wrap(async(req,res)=>{
@@ -232,6 +235,24 @@ async function normalizeRegion(b){
    }
   } else if(b.woreda_id) return {error:'Kutaa magaalaa filadhu'};
  }
+  return r;
+}
+async function normalizeUserRegion(b){
+ const r=await normalizeRegion(b);
+ if(r.error)return r;
+ if(!REGION_LEADER_ROLES.includes(b.role))return r;
+ const rules={
+  president:{type:'state',need:['state_id'],clear:['zone_id','city_id','sub_city_id','woreda_id'],error:'Naannoo filadhu'},
+  zone_leader:{type:'zone',need:['zone_id'],clear:['city_id','sub_city_id','woreda_id'],error:'Godina filadhu'},
+  mayor:{type:'city',need:['city_id'],clear:['zone_id','sub_city_id','woreda_id'],error:'Magaalaa filadhu'},
+  subcity_leader:{type:'city',need:['city_id','sub_city_id'],clear:['zone_id','woreda_id'],error:'Magaalaa fi kutaa magaalaa filadhu'},
+  woreda_leader:{type:'city',need:['city_id','sub_city_id','woreda_id'],clear:['zone_id'],error:'Magaalaa, kutaa magaalaa fi aanaa filadhu'}
+ };
+ const rule=rules[b.role];
+ if(!rule)return r;
+ if(r.region_type!==rule.type)return {error:rule.error};
+ for(const k of rule.need)if(!r[k])return {error:rule.error};
+ for(const k of rule.clear)r[k]=null;
  return r;
 }
 const RANK=v=>v?String(v).trim().slice(0,100):null;
@@ -245,11 +266,12 @@ app.get('/api/staff/users',auth,onlyAdmin,wrap(async(_,res)=>{
 app.post('/api/staff/users',auth,onlyAdmin,wrap(async(req,res)=>{
  const b=req.body;
  if(!b.name||!b.username||!b.password||!b.role||!b.email||!b.region_type)return res.status(400).json({error:'Bakka duwwaa guuti'});
- const r=await normalizeRegion(b);if(r.error)return res.status(400).json({error:r.error});
- await q(`insert into users(name,username,password_hash,role,office_id,level,email,rank,region_type,state_id,zone_id,city_id,sub_city_id,woreda_id)
-  values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-  [b.name,b.username,bcrypt.hashSync(b.password,10),b.role,b.office_id||null,b.level||null,String(b.email).trim().slice(0,200),
-   RANK(b.rank),r.region_type,r.state_id,r.zone_id,r.city_id,r.sub_city_id,r.woreda_id]);
+  const r=await normalizeUserRegion(b);if(r.error)return res.status(400).json({error:r.error});
+  const leader=REGION_LEADER_ROLES.includes(b.role);
+  await q(`insert into users(name,username,password_hash,role,office_id,level,email,rank,region_type,state_id,zone_id,city_id,sub_city_id,woreda_id)
+   values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+   [b.name,b.username,bcrypt.hashSync(b.password,10),b.role,leader?null:b.office_id||null,leader?ROLE_LEVEL[b.role]:b.level||null,String(b.email).trim().slice(0,200),
+    RANK(b.rank),r.region_type,r.state_id,r.zone_id,r.city_id,r.sub_city_id,r.woreda_id]);
  res.json({ok:true});
 }));
 app.put('/api/staff/users/:id',auth,onlyAdmin,wrap(async(req,res)=>{
@@ -257,10 +279,11 @@ app.put('/api/staff/users/:id',auth,onlyAdmin,wrap(async(req,res)=>{
  if(!cur)return res.status(404).json({error:'Hin argamne'});
  const m={...cur,...b};
  if(b.region_type!==undefined){m.region_type=b.region_type;m.state_id=b.state_id;m.zone_id=b.zone_id;m.city_id=b.city_id;m.sub_city_id=b.sub_city_id;m.woreda_id=b.woreda_id}
- const r=await normalizeRegion(m);if(r.error)return res.status(400).json({error:r.error});
- await q(`update users set name=$1,username=$2,role=$3,office_id=$4,level=$5,email=$6,rank=$7,region_type=$8,state_id=$9,zone_id=$10,city_id=$11,sub_city_id=$12,woreda_id=$13 where id=$14`,
-  [b.name||cur.name,b.username||cur.username,b.role||cur.role,
-   b.office_id===undefined?cur.office_id:(b.office_id||null),b.level===undefined?cur.level:(b.level||null),
+  const r=await normalizeUserRegion(m);if(r.error)return res.status(400).json({error:r.error});
+  const leader=REGION_LEADER_ROLES.includes(m.role);
+  await q(`update users set name=$1,username=$2,role=$3,office_id=$4,level=$5,email=$6,rank=$7,region_type=$8,state_id=$9,zone_id=$10,city_id=$11,sub_city_id=$12,woreda_id=$13 where id=$14`,
+   [b.name||cur.name,b.username||cur.username,b.role||cur.role,
+    leader?null:(b.office_id===undefined?cur.office_id:(b.office_id||null)),leader?ROLE_LEVEL[m.role]:(b.level===undefined?cur.level:(b.level||null)),
    b.email!==undefined?String(b.email||'').trim().slice(0,200):cur.email,
    b.rank===undefined?RANK(cur.rank):RANK(b.rank),r.region_type,r.state_id,r.zone_id,r.city_id,r.sub_city_id,r.woreda_id,req.params.id]);
  if(b.password)await q('update users set password_hash=$1 where id=$2',[bcrypt.hashSync(b.password,10),req.params.id]);
@@ -278,16 +301,22 @@ app.delete('/api/staff/users/:id',auth,onlyAdmin,wrap(async(req,res)=>{
 
 // ---- Istaatistiksii fi garaafii gosa yaadaa ----
 // Office heads/leaders see own office. Managers see scope under their jurisdiction by level.
+function regionScope(u){
+ const parts=[],p=[];
+ const add=(col,val)=>{if(val){p.push(val);parts.push(`(f.${col} is null or f.${col}=$${p.length})`)}};
+ add('state_id',u.state_id);add('zone_id',u.zone_id);add('city_id',u.city_id);add('sub_city_id',u.sub_city_id);add('woreda_id',u.woreda_id);
+ return {sql:parts.length?parts.join(' and '):'true',p};
+}
 function scopeSql(u){
- if(['office_head','team_leader'].includes(u.role))return {sql:'f.office_id=$1',p:[u.office_id],byOffice:true};
- if(u.role==='sysadmin'||u.role==='monitoring')return {sql:'true',p:[]};
- const lvl=ROLE_LEVEL[u.role]||u.level;
- if(lvl==='aanaa')return {sql:"f.level='aanaa'",p:[]};
- if(lvl==='kutaa_magaalaa')return {sql:"f.level in ('kutaa_magaalaa','aanaa')",p:[]};
- if(lvl==='magaalaa')return {sql:"f.level in ('magaalaa','kutaa_magaalaa','aanaa')",p:[]};
- if(lvl==='godina')return {sql:"f.level in ('godina','aanaa')",p:[]};
- if(lvl==='naannoo')return {sql:'true',p:[]};
- return {sql:'true',p:[]};
+  if(['office_head','team_leader'].includes(u.role))return {sql:'f.office_id=$1',p:[u.office_id],byOffice:true};
+  if(u.role==='sysadmin'||u.role==='monitoring')return {sql:'true',p:[]};
+  const rs=regionScope(u);let level='true';
+  const lvl=ROLE_LEVEL[u.role]||u.level;
+  if(lvl==='aanaa')level="f.level='aanaa'";
+  else if(lvl==='kutaa_magaalaa')level="f.level in ('kutaa_magaalaa','aanaa')";
+  else if(lvl==='magaalaa')level="f.level in ('magaalaa','kutaa_magaalaa','aanaa')";
+  else if(lvl==='godina')level="f.level in ('godina','aanaa')";
+  return {sql:`(${level}) and (${rs.sql})`,p:rs.p};
 }
 app.get('/api/staff/stats',auth,wrap(async(req,res)=>{
  const {sql,p,byOffice}=scopeSql(req.user);
