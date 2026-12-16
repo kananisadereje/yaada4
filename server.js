@@ -54,9 +54,10 @@ app.post('/api/feedback',upload.array('files',3),wrap(async(req,res)=>{
  if(!b.office_id||!b.kind||!b.title||!b.body||!ROUTES[b.target_type]||!LEVELS.includes(b.level))
   return res.status(400).json({error:'Bakka duwwaa hunda guuti'});
  const no='YU-'+crypto.randomBytes(4).toString('hex').toUpperCase();
- const id=(await q(`insert into feedbacks(tracking_no,level,office_id,kind,target_type,title,body,anonymous,contact_name,phone,email,due_at)
-  values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now()+interval '7 days') returning id`,
-  [no,b.level,b.office_id,b.kind,b.target_type,b.title,b.body,anon,anon?null:b.name,anon?null:b.phone,anon?null:b.email])).rows[0].id;
+ const location=String(b.location_name||'').trim().slice(0,200)||null;
+ const id=(await q(`insert into feedbacks(tracking_no,level,office_id,kind,target_type,title,body,anonymous,contact_name,phone,email,location_name,due_at)
+  values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now()+interval '7 days') returning id`,
+  [no,b.level,b.office_id,b.kind,b.target_type,b.title,b.body,anon,anon?null:b.name,anon?null:b.phone,anon?null:b.email,location])).rows[0].id;
  for(const role of ROUTES[b.target_type]){
   const lvl=role==='monitoring'?null:role==='higher_manager'?up(b.level):b.level;
   const off=['team_leader','office_head'].includes(role)?b.office_id:null;
@@ -80,6 +81,7 @@ app.get('/api/track/:no',wrap(async(req,res)=>{
  const f=(await q(`select f.id,tracking_no,kind,title,status,due_at,created_at,o.name office from feedbacks f join offices o on o.id=f.office_id where tracking_no=$1`,[no])).rows[0];
  if(!f)return res.status(404).json({error:'Lakkoofsi hin argamne'});
  f.responses=(await q('select body,created_at from feedback_responses where feedback_id=$1 order by id',[f.id])).rows;
+ f.replied_at=f.responses.length?f.responses[f.responses.length-1].created_at:null;
  f.comments=(await q('select body,created_at from feedback_comments where feedback_id=$1 order by id',[f.id])).rows;
  f.rated=!!(await q('select 1 from feedback_ratings where feedback_id=$1',[f.id])).rowCount;
  delete f.id;res.json(f);
@@ -123,7 +125,9 @@ const P=u=>[u.role,u.office_id,u.level];
 const MANAGER_ROLES=['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','monitoring','sysadmin'];
 
 app.get('/api/staff/feedback',auth,wrap(async(req,res)=>{
- res.json((await q(`select f.id,tracking_no,level,kind,target_type,title,status,due_at,created_at,o.name office from feedbacks f
+ res.json((await q(`select f.id,tracking_no,level,location_name,kind,target_type,title,status,due_at,created_at,
+  (select max(r.created_at) from feedback_responses r where r.feedback_id=f.id) as replied_at,
+  o.name office from feedbacks f
   join offices o on o.id=f.office_id where ${visible} order by f.id desc limit 200`,P(req.user))).rows);
 }));
 app.get('/api/staff/feedback/:id',auth,wrap(async(req,res)=>{
@@ -356,6 +360,9 @@ app.get('/api/staff/recipients',auth,wrap(async(req,res)=>{
  const u=req.user;let rows;
  if(u.role==='team_leader')rows=(await q(`select id,name,role from users where role='office_head' and (office_id=$1 or office_id is null) and id<>$2 order by name`,[u.office_id,u.id])).rows;
  else if(u.role==='office_head')rows=(await q(`select id,name,role from users where role='team_leader' and (office_id=$1 or office_id is null) and id<>$2 order by name`,[u.office_id,u.id])).rows;
+ else if(u.role==='woreda_leader')rows=(await q(`select id,name,role from users where role='subcity_leader' and id<>$1 order by name`,[u.id])).rows;
+ else if(u.role==='subcity_leader')rows=(await q(`select id,name,role from users where role in ('woreda_leader','mayor') and id<>$1 order by role,name`,[u.id])).rows;
+ else if(u.role==='mayor')rows=(await q(`select id,name,role from users where role='subcity_leader' and id<>$1 order by name`,[u.id])).rows;
  else rows=(await q('select id,name,role from users where id<>$1 order by role,name',[u.id])).rows;
  res.json(rows);
 }));
@@ -384,15 +391,22 @@ app.get('/api/staff/public-messages',auth,wrap(async(_,res)=>{
  res.json((await q('select id,name,contact,body,status,created_at from public_messages order by id desc limit 200')).rows);
 }));
 
-// Deebii yeroo isaa eeggate hin kennamne -> sadarkaa ol'aanaatti dabarsuu
+// Deebii yeroo isaa eeggate hin kennamne -> hogganaa/bulchaa itti gaafatamuutti dabarsuu
+function escalationTarget(level){
+ if(level==='aanaa') return {role:'woreda_leader', level:'aanaa'};
+ if(level==='kutaa_magaalaa') return {role:'subcity_leader', level:'kutaa_magaalaa'};
+ if(level==='magaalaa') return {role:'mayor', level:'magaalaa'};
+ return {role:'higher_manager', level:up(level)};
+}
 async function escalate(){
- const r=await q(`select id,level from feedbacks where status in('new','in_review') and due_at<now()
+ const r=await q(`select id,level,target_type from feedbacks where status in('new','in_review') and due_at<now()
   and not exists(select 1 from feedback_escalations e where e.feedback_id=feedbacks.id)`);
  for(const f of r.rows){
-  await q('insert into feedback_recipients(feedback_id,role,office_id,level) values($1,$2,null,$3)',[f.id,'higher_manager',up(f.level)]);
-  await q('insert into feedback_escalations(feedback_id,to_level) values($1,$2)',[f.id,up(f.level)]);
+  const t=escalationTarget(f.level);
+  await q('insert into feedback_recipients(feedback_id,role,office_id,level) values($1,$2,null,$3)',[f.id,t.role,t.level]);
+  await q('insert into feedback_escalations(feedback_id,to_level) values($1,$2)',[f.id,t.level]);
   await q("update feedbacks set status='escalated' where id=$1",[f.id]);
-  bg(f.id,'Yaadni kee sadarkaa ol-aanaatti darbeera; yeroo keessatti deebii hin arganne.');
+  bg(f.id,'Yaadni kee yeroo keessatti deebii hin argatin bulchaa/hogganaa sadarkaa sanaatti darbameera.');
  }
 }
 setInterval(()=>escalate().catch(console.error),36e5);

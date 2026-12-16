@@ -1,48 +1,52 @@
 const $=s=>document.querySelector(s),api=(u,o)=>fetch(u,o).then(async r=>{const d=await r.json();if(!r.ok)throw d;return d});
 const t=(k,f)=>(window.i18n?i18n.t(k,f):(f!=null?f:k));
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-api('/api/offices').then(o=>$('#office').innerHTML=o.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''));
+api('/api/offices').then(o=>{const el=$('#office'); if(!el) return; const cur=el.value; el.innerHTML='<option value="" selected disabled>-- Select office --</option>'+o.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); if(cur) el.value=cur;});
 $('#anon').onchange=e=>$('#contact').hidden=e.target.checked;
 
 let REG={states:[],zones:[],cities:[],subCities:[],woredas:[]};
 const opt=(items,ph)=>`<option value="">${esc(ph||'--')}</option>`+items.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
 function show(id,on){const el=$(id); if(el) el.hidden=!on;}
+function setOpts(sel,items,ph,auto){ if(!sel) return; sel.innerHTML=opt(items,ph); if(auto && items.length>0) sel.value=String(items[0].id); }
+function syncLevel(){const el=$('#level'); if(!el) return; if($('#pWoreda')?.value) el.value='aanaa'; else if($('#pSub')?.value) el.value='kutaa_magaalaa'; else if($('#pCity')?.value) el.value='magaalaa'; else if($('#pState')?.value) el.value='naannoo'; else el.value='aanaa';}
 function setPath(){const parts=[]; const s=REG.states.find(x=>String(x.id)===$('#pState')?.value); if(s)parts.push(t('region.state')+': '+s.name);
- const z=REG.zones.find(x=>String(x.id)===$('#pZone')?.value); if(z)parts.push(t('region.zone')+': '+z.name);
  const c=REG.cities.find(x=>String(x.id)===$('#pCity')?.value); if(c)parts.push(t('region.city')+': '+c.name);
  const sc=REG.subCities.find(x=>String(x.id)===$('#pSub')?.value); if(sc)parts.push(t('region.subCity')+': '+sc.name);
  const w=REG.woredas.find(x=>String(x.id)===$('#pWoreda')?.value); if(w)parts.push(t('region.woreda')+': '+w.name);
- $('#locPath').textContent=parts.join(' -> ');}
-function fillZones(){const sid=$('#pState').value; const zs=REG.zones.filter(z=>!sid||String(z.state_id||'')===sid); $('#pZone').innerHTML=opt(zs,'--'); $('#pZone').value=''; fillZoneWoredas();}
-function fillZoneWoredas(){const zid=$('#pZone').value; const ws=REG.woredas.filter(w=>w.region_type==='zone'&&String(w.zone_id)===zid); $('#pWoreda').innerHTML=opt(ws,'--'); $('#pWoreda').value=''; setPath();}
-function fillCities(){const sid=$('#pState').value; const cs=REG.cities.filter(c=>!sid||String(c.state_id||'')===sid); $('#pCity').innerHTML=opt(cs,'--'); $('#pCity').value=''; fillSubs();}
-function fillSubs(){const cid=$('#pCity').value; const ss=REG.subCities.filter(s=>String(s.city_id)===cid); $('#pSub').innerHTML=opt(ss,'--'); $('#pSub').value=''; fillCityWoredas();}
-function fillCityWoredas(){const sid=$('#pSub').value; const ws=REG.woredas.filter(w=>w.region_type==='city'&&String(w.sub_city_id)===sid); $('#pWoreda').innerHTML=opt(ws,'--'); $('#pWoreda').value=''; setPath();}
+ const loc=parts.join(' -> '); $('#locPath').textContent=loc; const ln=$('#locationName'); if(ln) ln.value=loc; syncLevel();}
+function fillCities(auto){const sid=$('#pState').value; let cs=REG.cities.filter(c=>!sid||!c.state_id||String(c.state_id)===sid); if(!cs.length) cs=REG.cities.slice(); setOpts($('#pCity'),cs,'-- Select city --',auto); if($('#pCity').value) fillSubs(auto); else { setOpts($('#pSub'),[], '-- Select sub-city --', false); setOpts($('#pWoreda'),[], '-- Select woreda --', false); setPath(); } }
+function fillSubs(auto){const cid=$('#pCity').value; const ss=cid?REG.subCities.filter(s=>String(s.city_id)===cid):[]; setOpts($('#pSub'),ss,cid?'-- Select sub-city --':'-- Select city first --',auto); if($('#pSub').value) fillCityWoredas(auto); else { setOpts($('#pWoreda'),[], cid?'-- Select woreda --':'-- Select sub-city first --', false); setPath(); } }
+function fillCityWoredas(auto){const sid=$('#pSub').value; const ws=sid?REG.woredas.filter(w=>w.region_type==='city'&&String(w.sub_city_id)===sid):[]; setOpts($('#pWoreda'),ws,sid?'-- Select woreda --':'-- Select sub-city first --',auto); setPath();}
+function resetLoc(){ ['pState','pCity','pSub','pWoreda'].forEach(id=>{const el=$('#'+id); if(el) el.value='';}); }
 function applyLevel(){
- const l=$('#level').value;
- const viaZone=$('#pZone').value, viaCity=$('#pCity').value;
- show('#rowState', ['naannoo','godina','magaalaa','kutaa_magaalaa','aanaa'].includes(l));
- if(l==='naannoo'){ show('#rowZone',false); show('#rowCity',false); show('#rowSub',false); show('#rowWoreda',false); }
- else if(l==='godina'){ show('#rowZone',true); show('#rowCity',false); show('#rowSub',false); show('#rowWoreda',!!viaZone); }
- else if(l==='magaalaa'){ show('#rowZone',false); show('#rowCity',true); show('#rowSub',!!viaCity); show('#rowWoreda',!!$('#pSub').value); }
- else if(l==='kutaa_magaalaa'){ show('#rowZone',false); show('#rowCity',true); show('#rowSub',!!viaCity); show('#rowWoreda',!!$('#pSub').value); }
- else if(l==='aanaa'){
-  // allow either path: state->zone->woreda OR state->city->subcity->woreda
-  const useCity = !!viaCity || (!viaZone && !!viaCity);
-  show('#rowZone', !useCity); show('#rowCity', !viaZone);
-  show('#rowSub', !!viaCity && !viaZone);
-  show('#rowWoreda', (!!viaZone) || (!!$('#pSub').value));
- }
- else { ['#rowZone','#rowCity','#rowSub','#rowWoreda'].forEach(id=>show(id,false)); }
+ const l=$('#level')?$('#level').value:'aanaa';
+ const citySel=!!$('#pCity')?.value, subSel=!!$('#pSub')?.value;
+ show('#rowState', l==='naannoo' || l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa');
+ show('#rowCity', l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa' || l==='naannoo');
+ show('#rowSub', (l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa') && citySel);
+ show('#rowWoreda', (l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa') && subSel);
+ if($('#pCity') && !$('#pCity').options.length) fillCities(false);
+ if(citySel && $('#pSub') && !$('#pSub').options.length) fillSubs(false);
+ if(subSel && $('#pWoreda') && !$('#pWoreda').options.length) fillCityWoredas(false);
+ if(!citySel){ if($('#pSub')) $('#pSub').innerHTML=opt([], '-- Select sub-city --'); if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); }
+ else if(!subSel){ if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); }
  setPath();
 }
-async function loadRegions(){try{REG=await api('/api/regions'); $('#pState').innerHTML=opt(REG.states,'--'); fillZones(); fillCities(); applyLevel();}catch(e){}}
-$('#level').onchange=()=>{applyLevel(); if($('#level').value==='godina') fillZoneWoredas(); else fillCityWoredas();};
-$('#pState').onchange=()=>{fillZones();fillCities();applyLevel();};
-$('#pZone').onchange=()=>{fillZoneWoredas(); $('#pCity').value=''; $('#pSub').innerHTML=opt([], '--'); applyLevel();};
-$('#pCity').onchange=()=>{fillSubs(); $('#pZone').value=''; $('#pWoreda').innerHTML=opt([], '--'); applyLevel();};
-$('#pSub').onchange=()=>{fillCityWoredas(); applyLevel();};
-$('#pWoreda').onchange=setPath;
+function pickByName(list, names){ const lower=names.map(n=>n.toLowerCase()); return list.find(x=>lower.includes(String(x.name||'').trim().toLowerCase())); }
+function applyDefaults(){
+  const st=pickByName(REG.states,['oromia','oromiyaa']); if(st && $('#pState')) $('#pState').value=String(st.id);
+  fillCities(false);
+  // keep dependent selects empty until parent selected
+  if($('#pCity')) $('#pCity').value='';
+  if($('#pSub')) $('#pSub').innerHTML=opt([], '-- Select sub-city --');
+  if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --');
+}
+async function loadRegions(){try{REG=await api('/api/regions'); if($('#pState')) $('#pState').innerHTML=opt(REG.states,'--'); applyDefaults(); applyLevel();}catch(e){}}
+if($('#level')) $('#level').onchange=()=>{ resetLoc(); if($('#pCity')) $('#pCity').innerHTML=opt([], '-- Select city --'); if($('#pSub')) $('#pSub').innerHTML=opt([], '-- Select sub-city --'); if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); applyDefaults(); applyLevel(); };
+if($('#pState')) $('#pState').onchange=()=>{ if($('#pCity')) $('#pCity').value=''; if($('#pSub')) $('#pSub').innerHTML=opt([], '-- Select sub-city --'); if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); fillCities(false); applyLevel(); };
+if($('#pCity')) $('#pCity').onchange=()=>{ if($('#pSub')) { $('#pSub').value=''; $('#pSub').innerHTML=opt([], '-- Select sub-city --'); } if($('#pWoreda')) { $('#pWoreda').value=''; $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); } fillSubs(false); applyLevel(); };
+if($('#pSub')) $('#pSub').onchange=()=>{ if($('#pWoreda')) { $('#pWoreda').value=''; $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); } fillCityWoredas(false); applyLevel(); };
+if($('#pWoreda')) $('#pWoreda').onchange=setPath;
 loadRegions();
 
 const picked=[];
@@ -70,7 +74,7 @@ if(addBtn){addBtn.onclick=()=>{const open=icons.hidden; icons.hidden=!open; addB
 document.querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{const map={image:'#pickImage',file:'#pickFile',audio:'#pickAudio',video:'#pickVideo'}; const inp=$(map[btn.dataset.pick]); if(inp){inp.value=''; inp.click();}});
 [['#pickImage','image'],['#pickFile','file'],['#pickAudio','audio'],['#pickVideo','video']].forEach(([sel,kind])=>{const inp=$(sel); if(inp) inp.onchange=e=>{Array.from(e.target.files||[]).forEach(f=>addPicked(f,kind)); e.target.value='';};});
 
-$('#f').onsubmit=async e=>{e.preventDefault();$('#res').innerHTML='';
+$('#f').onsubmit=async e=>{e.preventDefault();$('#res').innerHTML=''; syncLevel();
  try{syncFiles(); const d=await api('/api/feedback',{method:'POST',body:new FormData(e.target)});
   $('#res').innerHTML=`<div class="msg">${esc(t('track.thanks'))}<br><b>${d.tracking_no}</b></div>`;
   e.target.reset();picked.length=0;syncFiles();$('#contact').hidden=false;showFileErr(''); if(icons) icons.hidden=true;

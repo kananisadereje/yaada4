@@ -3,73 +3,78 @@
 <title>Sirna Yaada, Jajjabinaa, Eeruu fi Komii Uummataa</title><link rel="icon" type="image/jpeg" href="sh.jpg"><link rel="stylesheet" href="style.css"></head>
 <body>
 <header class="top"><span class="brand"><img src="sh.jpg" alt="Logo" class="logo"><strong data-i18n="site.name">Yaada Uummataa</strong></span><span class="top-right"><select id="lang" class="lang" aria-label="Language"><option value="om">Afaan Oromoo</option><option value="en">English</option></select><a href="staff.html" data-i18n="nav.staffLogin">Seensa hojjettootaa</a></span></header>
-<div class="wrap grid">
+<div class="wrap">
 <section>
  <h1 data-i18n="home.h1">Tajaajila mootummaa fooyyessuuf yaada kee nuuf ergi</h1>
- <p class="lead" data-i18n="home.lead">Yaada jajjabinaa, galata, komii ykn yaada fooyya’iinsaa waajjiraalee jiran irratti bilisaan dhiyeessi. Galmaa’uun hin barbaachisu; maqaa kee dhoksuu ni dandeessa.</p>
+ <p class="lead" data-i18n="home.lead">Yaada jajjabinaa, galata, komii ykn yaada fooyya�?Tiinsaa waajjiraalee jiran irratti bilisaan dhiyeessi. Galmaa�?Tuun hin barbaachisu; maqaa kee dhoksuu ni dandeessa.</p>
+
+ <form id="f" enctype="multipart/form-data">
+  <label data-i18n="form.kind">Gosa yaadaa</label>
+  <div class="kinds">
+   <label style="--c:var(--green)"><input type="radio" name="kind" value="encouragement" required><span data-i18n="kind.encouragement">Yaada Jajjabinaa</span><small data-i18n="kind.encouragement.desc">Hojii gaarii jajjabeessuu</small></label>
+   <label style="--c:var(--blue)"><input type="radio" name="kind" value="appreciation"><span data-i18n="kind.appreciation">Eeruu</span><small data-i18n="kind.appreciation.desc">Tajaajila gaariif rakkoo yoo jiraate eeruu kenna</small></label>
+   <label style="--c:var(--red)"><input type="radio" name="kind" value="complaint"><span data-i18n="kind.complaint">Komii</span><small data-i18n="kind.complaint.desc">Rakkoo tajaajilaa dhiyeessuu</small></label>
+   <label style="--c:var(--ochre)"><input type="radio" name="kind" value="improvement"><span data-i18n="kind.improvement">Yaada Fooyya�?Tiinsaa</span><small data-i18n="kind.improvement.desc">Akkamitti fooyyessuun danda�?Tama</small></label>
+  </div>
+    <label data-i18n="form.level">Sadarkaa waajjiraa</label>
+   <input type="hidden" id="level" name="level" value="aanaa">
+  <div id="locWrap" class="panel" style="margin-top:.8rem;padding:1rem">
+   <div class="row" id="rowCountry"><div><label for="pCountry" data-i18n="users.country">Biyya</label><input id="pCountry" type="text" value="Ethiopia" readonly></div></div>
+   <div class="row" id="rowState" hidden><div><label for="pState" data-i18n="region.state">Naannoo</label><select id="pState"></select></div></div>
+   <div class="row" id="rowCity" hidden><div><label for="pCity" data-i18n="region.city">Magaalaa</label><select id="pCity"></select></div></div>
+   <div class="row" id="rowSub" hidden><div><label for="pSub" data-i18n="region.subCity">Kutaa Magaalaa</label><select id="pSub"></select></div></div>
+   <div class="row" id="rowWoreda" hidden><div><label for="pWoreda" data-i18n="region.woreda">Aanaa</label><select id="pWoreda"></select></div></div>
+   <p id="locPath" class="lead" style="margin:.5rem 0 0"></p>
+   <input type="hidden" id="locationName" name="location_name">
+  </div>
+<div class="row">
+  <div><label for="office" data-i18n="form.office">Waajjira</label><select id="office" name="office_id" required><option value="" selected disabled>-- Select office --</option></select></div>
+  </div>
+  <label for="tt" data-i18n="form.target">Yaadni kee maal irratti?</label>
+  <select id="tt" name="target_type" required><option value="" selected disabled>-- Select What is your feedback about? --</option><option value="office" data-i18n="target.office">Tajaajila waajjiraa waliigalaa</option><option value="staff" data-i18n="target.staff">Hojjetaa / Ogeessa</option><option value="office_head" data-i18n="target.office_head">Hogganaa waajjiraa</option></select>
+  <label for="title" data-i18n="form.from">Eenyu irraa?</label><select id="title" name="title" required><option value="" selected disabled>-- Select From whom? --</option><option value="uumataa" data-i18n="from.uumataa">Uummata</option><option value="hojjeta" data-i18n="from.hojjeta">Hojjetaa</option></select>
+
+  <label for="body" data-i18n="form.body">Ibsa yaada kee</label><textarea id="body" name="body" rows="6" required></textarea>
+  <div class="attach">
+   <button type="button" class="icon-btn add-btn" id="add2" aria-label="Add attachment" aria-expanded="false" title="Add">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+   </button>
+   <div class="attach-icons" id="attachIcons" hidden>
+    <button type="button" class="icon-btn" data-pick="image" aria-label="photo_camera" title="photo_camera">
+     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM9 2 7.17 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2h-3.17L15 2H9zm3 15a5 5 0 110-10 5 5 0 010 10z"/></svg>
+    </button>
+    <button type="button" class="icon-btn" data-pick="file" aria-label="attach_file" title="attach_file">
+     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.5 6v11.5a4 4 0 01-8 0V5a2.5 2.5 0 015 0v10.5a1 1 0 01-2 0V6H10v9.5a2.5 2.5 0 005 0V5a4 4 0 00-8 0v12.5a5.5 5.5 0 0011 0V6h-1.5z"/></svg>
+    </button>
+    <button type="button" class="icon-btn" data-pick="audio" aria-label="mic" title="mic">
+     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>
+    </button>
+    <button type="button" class="icon-btn" data-pick="video" aria-label="video_camera_front" title="video_camera_front">
+     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18 10.48V6a2 2 0 00-2-2H4a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-4.48l4 3.98v-11l-4 3.98zM10 8a2 2 0 110 4 2 2 0 010-4zm4 8H6v-1c0-1.33 2.67-2 4-2s4 .67 4 2v1z"/></svg>
+    </button>
+   </div>
+   <input id="pickImage" type="file" accept="image/*" capture="environment" hidden>
+   <input id="pickFile" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.xls,.xlsx" hidden>
+   <input id="pickAudio" type="file" accept="audio/*" hidden>
+   <input id="pickVideo" type="file" accept="video/*" capture="user" hidden>
+   <input id="files" name="files" type="file" multiple hidden>
+  </div>
+  <div id="fileList" class="file-list" aria-live="polite"></div>
+  <div id="fileErr" class="msg" style="display:none"></div>
+
+  <label class="check" style="margin-top:1rem"><input type="checkbox" name="anonymous" id="anon"><span data-i18n="form.anon">Maqaa koo dhoksuu barbaada</span></label>
+  <div id="contact"><div class="row"><div><label for="nm" data-i18n="form.name">Maqaa</label><input id="nm" name="name" type="text"></div><div><label for="ph" data-i18n="form.phone">Bilbila</label><input id="ph" name="phone" type="text"></div></div>
+  <label for="em" data-i18n="form.email">Email</label><input id="em" name="email" type="email"></div>
+  <button class="go" type="submit" data-i18n="form.submit">Yaada dhiyeessi</button>
+  <div id="res" aria-live="polite"></div>
+ </form>
+
  <h2 data-i18n="home.trackTitle">Yaada kee hordofi</h2>
  <div class="panel"><label for="tn" data-i18n="home.trackLabel">Lakkoofsa hordoffii</label>
   <div class="row"><input id="tn" type="text" placeholder="YU-XXXXXXXX" autocomplete="off" spellcheck="false" maxlength="11" inputmode="text" data-i18n-aria="home.trackLabel"><button class="go" id="tb" type="button" style="margin:0;flex:0" data-i18n="home.trackBtn">Barbaadi</button></div>
   <div id="tr" aria-live="polite"></div></div>
 </section>
-<section>
-<form id="f" enctype="multipart/form-data">
- <label data-i18n="form.kind">Gosa yaadaa</label>
- <div class="kinds">
-  <label style="--c:var(--green)"><input type="radio" name="kind" value="encouragement" required><span data-i18n="kind.encouragement">Yaada Jajjabinaa</span><small data-i18n="kind.encouragement.desc">Hojii gaarii jajjabeessuu</small></label>
-  <label style="--c:var(--blue)"><input type="radio" name="kind" value="appreciation"><span data-i18n="kind.appreciation">Eeruu</span><small data-i18n="kind.appreciation.desc">Tajaajila gaariif rakkoo yoo jiraate eeruu kenna</small></label>
-  <label style="--c:var(--red)"><input type="radio" name="kind" value="complaint"><span data-i18n="kind.complaint">Komii</span><small data-i18n="kind.complaint.desc">Rakkoo tajaajilaa dhiyeessuu</small></label>
-  <label style="--c:var(--ochre)"><input type="radio" name="kind" value="improvement"><span data-i18n="kind.improvement">Yaada Fooyya’iinsaa</span><small data-i18n="kind.improvement.desc">Akkamitti fooyyessuun danda’ama</small></label>
- </div>
- <div class="row">
-  <div><label for="level" data-i18n="form.level">Sadarkaa waajjiraa</label><select id="level" name="level"><option value="">--</option><option value="aanaa" data-i18n="level.aanaa">Aanaa</option><option value="kutaa_magaalaa" data-i18n="level.kutaa_magaalaa">Kutaa Magaalaa</option><option value="magaalaa" data-i18n="level.magaalaa">Magaalaa</option><option value="godina" data-i18n="level.godina">Godina</option><option value="naannoo" data-i18n="level.naannoo">Naannoo</option></select></div>
-  <div><label for="office" data-i18n="form.office">Waajjira</label><select id="office" name="office_id" required></select></div>
- </div>
- <div id="locWrap" class="panel" style="margin-top:.8rem;padding:1rem">
-  <label data-i18n="form.location">Bakka / Naannoo filadhu</label>
-  <div class="row" id="rowState" hidden><div><label for="pState" data-i18n="region.state">Naannoo</label><select id="pState"></select></div></div>
-  <div class="row" id="rowZone" hidden><div><label for="pZone" data-i18n="region.zone">Godina</label><select id="pZone"></select></div></div>
-  <div class="row" id="rowCity" hidden><div><label for="pCity" data-i18n="region.city">Magaalaa</label><select id="pCity"></select></div></div>
-  <div class="row" id="rowSub" hidden><div><label for="pSub" data-i18n="region.subCity">Kutaa Magaalaa</label><select id="pSub"></select></div></div>
-  <div class="row" id="rowWoreda" hidden><div><label for="pWoreda" data-i18n="region.woreda">Aanaa</label><select id="pWoreda"></select></div></div>
-  <p id="locPath" class="lead" style="margin:.5rem 0 0"></p>
- </div>
- <label for="tt" data-i18n="form.target">Yaadni kee maal irratti?</label>
- <select id="tt" name="target_type"><option value="office" data-i18n="target.office">Tajaajila waajjiraa waliigalaa</option><option value="staff" data-i18n="target.staff">Hojjetaa / Ogeessa</option><option value="office_head" data-i18n="target.office_head">Hogganaa waajjiraa</option></select>
- <label for="title" data-i18n="form.from">Eenyu irraa?</label><select id="title" name="title"><option value="uumataa" data-i18n="from.uumataa">Uummata</option><option value="hojjeta" data-i18n="from.hojjeta">Hojjetaa</option></select>
- <label for="body" data-i18n="form.body">Ibsa yaada kee</label><textarea id="body" name="body" rows="6" required></textarea>
- <div class="attach">
-  <button type="button" class="icon-btn add-btn" id="add2" aria-label="Add attachment" aria-expanded="false" title="Add">
-   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-  </button>
-  <div class="attach-icons" id="attachIcons" hidden>
-   <button type="button" class="icon-btn" data-pick="image" aria-label="photo_camera" title="photo_camera">
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM9 2 7.17 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2h-3.17L15 2H9zm3 15a5 5 0 110-10 5 5 0 010 10z"/></svg>
-   </button>
-   <button type="button" class="icon-btn" data-pick="file" aria-label="attach_file" title="attach_file">
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.5 6v11.5a4 4 0 01-8 0V5a2.5 2.5 0 015 0v10.5a1 1 0 01-2 0V6H10v9.5a2.5 2.5 0 005 0V5a4 4 0 00-8 0v12.5a5.5 5.5 0 0011 0V6h-1.5z"/></svg>
-   </button>
-   <button type="button" class="icon-btn" data-pick="audio" aria-label="mic" title="mic">
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>
-   </button>
-   <button type="button" class="icon-btn" data-pick="video" aria-label="video_camera_front" title="video_camera_front">
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18 10.48V6a2 2 0 00-2-2H4a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-4.48l4 3.98v-11l-4 3.98zM10 8a2 2 0 110 4 2 2 0 010-4zm4 8H6v-1c0-1.33 2.67-2 4-2s4 .67 4 2v1z"/></svg>
-   </button>
-  </div>
-  <input id="pickImage" type="file" accept="image/*" capture="environment" hidden>
-  <input id="pickFile" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.xls,.xlsx" hidden>
-  <input id="pickAudio" type="file" accept="audio/*" hidden>
-  <input id="pickVideo" type="file" accept="video/*" capture="user" hidden>
-  <input id="files" name="files" type="file" multiple hidden>
- </div>
- <div id="fileList" class="file-list" aria-live="polite"></div>
- <div id="fileErr" class="msg" style="display:none"></div>
- <label class="check" style="margin-top:1rem"><input type="checkbox" name="anonymous" id="anon"><span data-i18n="form.anon">Maqaa koo dhoksuu barbaada</span></label>
- <div id="contact"><div class="row"><div><label for="nm" data-i18n="form.name">Maqaa</label><input id="nm" name="name" type="text"></div><div><label for="ph" data-i18n="form.phone">Bilbila</label><input id="ph" name="phone" type="text"></div></div>
- <label for="em" data-i18n="form.email">Email</label><input id="em" name="email" type="email"></div>
- <button class="go" type="submit" data-i18n="form.submit">Yaada dhiyeessi</button>
- <div id="res" aria-live="polite"></div>
-</form></section></div>
+</div>
 <footer class="foot"><div class="wrap"><span data-i18n="footer.public">© 2026 Sirna Yaada Uummataa</span><span><a href="staff.html" data-i18n="nav.staffLogin">Seensa hojjettootaa</a></span></div></footer>
 <script src="i18n.js"></script>
 <script src="app.js"></script></body></html>

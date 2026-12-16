@@ -14,6 +14,7 @@ create table if not exists feedbacks(id serial primary key,tracking_no text uniq
  office_id int not null references offices(id),kind text not null references feedback_categories(code),
  target_type text not null,title text not null,body text not null,anonymous boolean default false,
  contact_name text,phone text,email text,status text default 'new',due_at timestamptz,created_at timestamptz default now());
+alter table feedbacks add column if not exists location_name text;
 create table if not exists feedback_targets(feedback_id int references feedbacks(id),target_type text,target_name text);
 create table if not exists feedback_recipients(id serial primary key,feedback_id int references feedbacks(id),role text,office_id int,level text);
 create table if not exists feedback_responses(id serial primary key,feedback_id int references feedbacks(id),user_id int references users(id),body text,created_at timestamptz default now());

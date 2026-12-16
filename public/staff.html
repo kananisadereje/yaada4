@@ -129,7 +129,7 @@ const api=(u,o={})=>{const h={Authorization:'Bearer '+tok};if(!(o.body instanceo
 const ROLE_LIST=['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','monitoring','team_leader','office_head','sysadmin'];
 const roleLabel=r=>t('role.'+r,r), levelLabel=l=>l?t('level.'+l,l):'', kindLabel=k=>t('kind.'+k,k),
  statusLabel=s=>t('status.'+s,s), targetLabel=x=>t('target.'+x,x);
-const hasMsgs=r=>['team_leader','office_head'].includes(r);
+const hasMsgs=r=>['team_leader','office_head','woreda_leader','subcity_leader','mayor'].includes(r);
 
 function fillRoles(){const cur=$('#ur').value;$('#ur').innerHTML=ROLE_LIST.map(r=>`<option value="${r}">${esc(roleLabel(r))}</option>`).join('');if(cur)$('#ur').value=cur;}
 fillRoles();
@@ -156,7 +156,7 @@ async function start(){if(!tok)return;const role=sessionStorage.role;
 async function loadFeedback(){
  try{const l=await api('/api/staff/feedback');
   $('#t').innerHTML='<tr><th>'+esc(t('table.tracking'))+'</th><th>'+esc(t('table.office'))+'</th><th>'+esc(t('table.level'))+'</th><th>'+esc(t('table.kind'))+'</th><th>'+esc(t('table.about'))+'</th><th>'+esc(t('table.from'))+'</th><th>'+esc(t('table.status'))+'</th><th>'+esc(t('table.time'))+'</th></tr>'+
-  l.map(f=>`<tr class="click" data-id="${f.id}"><td>${f.tracking_no}</td><td>${esc(f.office)}</td><td>${esc(levelLabel(f.level))}</td><td>${esc(kindLabel(f.kind))}</td><td>${esc(f.title)}</td><td>${esc(targetLabel(f.target_type))}</td><td><span class="tag">${esc(statusLabel(f.status))}</span></td><td>${new Date(f.created_at).toLocaleDateString()}</td></tr>`).join('')||`<tr><td>${esc(t('msg.noRows'))}</td></tr>`;
+  l.map(f=>`<tr class="click" data-id="${f.id}"><td>${f.tracking_no}</td><td>${esc(f.office)}</td><td>${esc(f.location_name||levelLabel(f.level))}</td><td>${esc(kindLabel(f.kind))}</td><td>${esc(f.title)}</td><td>${esc(targetLabel(f.target_type))}</td><td><span class="tag">${esc(statusLabel(f.status))}</span></td><td>${new Date(f.created_at).toLocaleString()}${f.replied_at?'<br><small>'+esc(t('table.replied'))+': '+new Date(f.replied_at).toLocaleString()+'</small>':''}</td></tr>`).join('')||`<tr><td>${esc(t('msg.noRows'))}</td></tr>`;
   document.querySelectorAll('tr.click').forEach(r=>r.onclick=()=>show(r.dataset.id));
  }catch{sessionStorage.clear();location.reload()}
 }

@@ -8,7 +8,7 @@ header.top a{color:#fff}
 .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none}
 .logo{height:34px;width:34px;object-fit:cover;border-radius:8px;background:#fff}
 footer.foot{border-top:1px solid var(--line);margin-top:2rem;padding:1.2rem 0;color:var(--mut);font-size:.9rem}
-footer.foot .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+footer.foot .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap; color:#1d6b4a}
 footer.foot a{color:var(--mut)}
 .top-right{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
 select.lang{width:auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:.25rem .5rem}
