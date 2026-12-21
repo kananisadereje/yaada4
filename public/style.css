@@ -1,4 +1,5 @@
 :root{--ink:#14231c;--mut:#5b6b63;--bg:#f4f7f5;--card:#fff;--line:#d5ddd8;--green:#1d6b4a;--red:#b3382c;--ochre:#c28a14;--blue:#2c5d8f}
+[hidden]{display:none!important}
 @media(prefers-color-scheme:dark){:root{--ink:#e7efea;--mut:#9db0a6;--bg:#101a15;--card:#17241d;--line:#2b3b32;--green:#4fb98a;--red:#ee7a6d;--ochre:#e3b04b;--blue:#7fb0e3}}
 *{box-sizing:border-box}html{scroll-padding-top:1rem}
 body{margin:0;font:16px/1.6 "Noto Sans Ethiopic","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
