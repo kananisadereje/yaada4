@@ -17,11 +17,12 @@
    <label style="--c:var(--ochre)"><input type="radio" name="kind" value="improvement"><span data-i18n="kind.improvement">Yaada Fooyya�?Tiinsaa</span><small data-i18n="kind.improvement.desc">Akkamitti fooyyessuun danda�?Tama</small></label>
   </div>
     <label data-i18n="form.level">Sadarkaa waajjiraa</label>
-   <input type="hidden" id="level" name="level" value="aanaa">
+   <input type="hidden" id="level" name="level" value="magaalaa">
+   <p id="officeScope" class="lead" style="margin:.4rem 0" data-i18n="form.scopeHint"></p>
   <div id="locWrap" class="panel" style="margin-top:.8rem;padding:1rem">
    <div class="row" id="rowCountry"><div><label for="pCountry" data-i18n="users.country">Biyya</label><input id="pCountry" type="text" value="Ethiopia" readonly></div></div>
    <div class="row" id="rowState" hidden><div><label for="pState" data-i18n="region.state">Naannoo</label><select id="pState"></select></div></div>
-   <div class="row" id="rowCity" hidden><div><label for="pCity" data-i18n="region.city">Magaalaa</label><select id="pCity"></select></div></div>
+   <div class="row" id="rowCity" hidden><div><label for="pCity" data-i18n="region.city">Magaalaa</label><select id="pCity" required></select></div></div>
    <div class="row" id="rowSub" hidden><div><label for="pSub" data-i18n="region.subCity">Kutaa Magaalaa</label><select id="pSub"></select></div></div>
    <div class="row" id="rowWoreda" hidden><div><label for="pWoreda" data-i18n="region.woreda">Aanaa</label><select id="pWoreda"></select></div></div>
    <p id="locPath" class="lead" style="margin:.5rem 0 0"></p>

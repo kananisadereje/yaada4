@@ -8,7 +8,7 @@ let REG={states:[],zones:[],cities:[],subCities:[],woredas:[]};
 const opt=(items,ph)=>`<option value="">${esc(ph||'--')}</option>`+items.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
 function show(id,on){const el=$(id); if(el) el.hidden=!on;}
 function setOpts(sel,items,ph,auto){ if(!sel) return; sel.innerHTML=opt(items,ph); if(auto && items.length>0) sel.value=String(items[0].id); }
-function syncLevel(){const el=$('#level'); if(!el) return; if($('#pWoreda')?.value) el.value='aanaa'; else if($('#pSub')?.value) el.value='kutaa_magaalaa'; else if($('#pCity')?.value) el.value='magaalaa'; else if($('#pState')?.value) el.value='naannoo'; else el.value='aanaa';}
+function syncLevel(){const el=$('#level'); if(!el) return ''; if($('#pWoreda')?.value) el.value='aanaa'; else if($('#pSub')?.value) el.value='kutaa_magaalaa'; else el.value='magaalaa'; const hint=$('#officeScope'); if(hint)hint.textContent=t(!$('#pCity')?.value?'form.scope.selectCity':'form.scope.'+el.value); return el.value;}
 function setPath(){const parts=[]; const s=REG.states.find(x=>String(x.id)===$('#pState')?.value); if(s)parts.push(t('region.state')+': '+s.name);
  const z=REG.zones&&REG.zones.find(x=>String(x.id)===$('#pZone')?.value); if(z)parts.push(t('region.zone')+': '+z.name);
  const c=REG.cities.find(x=>String(x.id)===$('#pCity')?.value); if(c)parts.push(t('region.city')+': '+c.name);
@@ -27,16 +27,17 @@ function resetLoc(){ ['pState','pCity','pSub','pWoreda'].forEach(id=>{const el=$
 function applyLevel(){
  const l=$('#level')?$('#level').value:'aanaa';
  const citySel=!!$('#pCity')?.value, subSel=!!$('#pSub')?.value;
- show('#rowState', l==='naannoo' || l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa');
- show('#rowCity', l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa' || l==='naannoo');
+  show('#rowState', l==='naannoo' || l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa');
+  show('#rowCity', l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa' || l==='naannoo');
+  if($('#pCity')) $('#pCity').required=!$('#rowCity').hidden;
  show('#rowSub', (l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa') && citySel);
- show('#rowWoreda', (l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa') && subSel);
- if($('#pCity') && !$('#pCity').options.length) fillCities(false);
- if(citySel && $('#pSub') && !$('#pSub').options.length) fillSubs(false);
- if(subSel && $('#pWoreda') && !$('#pWoreda').options.length) fillCityWoredas(false);
- if(!citySel){ if($('#pSub')) $('#pSub').innerHTML=opt([], '-- Select sub-city --'); if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); }
- else if(!subSel){ if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); }
- setPath();
+  show('#rowWoreda', (l==='magaalaa' || l==='kutaa_magaalaa' || l==='aanaa') && subSel);
+  if($('#pCity') && !$('#pCity').options.length) fillCities(false);
+  if(citySel && $('#pSub') && !$('#pSub').options.length) fillSubs(false);
+  if(subSel && $('#pWoreda') && !$('#pWoreda').options.length) fillCityWoredas(false);
+  if(!citySel){ if($('#pSub')) $('#pSub').innerHTML=opt([], '-- Select sub-city --'); if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); }
+  else if(!subSel){ if($('#pWoreda')) $('#pWoreda').innerHTML=opt([], '-- Select woreda --'); }
+  setPath();
 }
 function pickByName(list, names){ const lower=names.map(n=>n.toLowerCase()); return list.find(x=>lower.includes(String(x.name||'').trim().toLowerCase())); }
 function applyDefaults(){
@@ -83,7 +84,8 @@ document.querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{const map
 $('#f').onsubmit=async e=>{e.preventDefault();$('#res').innerHTML=''; syncLevel();
  try{syncFiles(); const d=await api('/api/feedback',{method:'POST',body:new FormData(e.target)});
   $('#res').innerHTML=`<div class="msg">${esc(t('track.thanks'))}<br><b>${d.tracking_no}</b></div>`;
-  e.target.reset();picked.length=0;syncFiles();$('#contact').hidden=false;showFileErr(''); if(icons) icons.hidden=true;
+   e.target.reset();picked.length=0;syncFiles();$('#contact').hidden=false;showFileErr(''); if(icons) icons.hidden=true;
+   setTimeout(()=>{applyDefaults();applyLevel();},0);
  }catch(x){$('#res').innerHTML=`<div class="msg">${esc(x.error||t('msg.error'))}</div>`}};
 async function track(){let no=$('#tn').value.trim().toUpperCase();
  if(!no)return;

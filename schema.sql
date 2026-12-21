@@ -6,8 +6,12 @@ insert into offices(name) values
 ('Waajjira Mana Qopheessaa'),('Waajjira Nageenyaa'),('Waajjira Eegumsa Naannoo'),('Waajjira Qonnaa'),('Waajjira Buusaa Gonofaa')
 on conflict do nothing;
 create table if not exists users(id serial primary key,name text,username text unique not null,password_hash text not null,
- role text not null check(role in('team_leader','office_head','higher_manager','admin_office','monitoring','sysadmin','president','zone_leader','mayor','subcity_leader','woreda_leader')),
+ role text not null check(role in('team_leader','office_head','higher_manager','admin_office','monitoring','sysadmin','president','zone_leader','mayor','subcity_leader','woreda_leader','city_office_head','subcity_office_head','woreda_office_head','zone_office_head','office_committee','city_office_committee','subcity_office_committee','woreda_office_committee','zone_office_committee')),
  office_id int references offices(id),level text);
+do $$ begin
+ alter table users drop constraint if exists users_role_check;
+ alter table users add constraint users_role_check check(role in('team_leader','office_head','higher_manager','admin_office','monitoring','sysadmin','president','zone_leader','mayor','subcity_leader','woreda_leader','city_office_head','subcity_office_head','woreda_office_head','zone_office_head','office_committee','city_office_committee','subcity_office_committee','woreda_office_committee','zone_office_committee'));
+exception when others then null; end $$;
 create table if not exists feedback_categories(code text primary key,label text);
 insert into feedback_categories values('encouragement','Yaada Jajjabinaa'),('appreciation','Galata'),('complaint','Komii'),('improvement','Yaada Fooyya''iinsaa') on conflict do nothing;
 create table if not exists feedbacks(id serial primary key,tracking_no text unique not null,level text not null,
@@ -55,5 +59,5 @@ alter table users add column if not exists rank text;
 alter table users add column if not exists email text;
 do $$ begin
  alter table users drop constraint if exists users_role_check;
- alter table users add constraint users_role_check check(role in('team_leader','office_head','higher_manager','admin_office','monitoring','sysadmin','president','zone_leader','mayor','subcity_leader','woreda_leader'));
+ alter table users add constraint users_role_check check(role in('team_leader','office_head','higher_manager','admin_office','monitoring','sysadmin','president','zone_leader','mayor','subcity_leader','woreda_leader','city_office_head','subcity_office_head','woreda_office_head','office_committee'));
 exception when others then null; end $$;

@@ -2,7 +2,7 @@
 <title>Dashboard Hoggansaa</title><link rel="icon" type="image/jpeg" href="sh.jpg"><link rel="stylesheet" href="style.css"></head><body>
 <header class="top"><span class="brand"><img src="sh.jpg" alt="Logo" class="logo"><strong data-i18n="staff.brand">Dashboard Yaada Uummataa</strong></span><span class="top-right"><select id="lang" class="lang" aria-label="Language"><option value="om">Afaan Oromoo</option><option value="en">English</option></select><a href="/" data-i18n="nav.public">Fuula uummataa</a> <a href="#" id="out" data-i18n="nav.logout" hidden>Ba’i</a></span></header>
 <div class="wrap">
-<form id="lg" style="max-width:380px"><label for="u" data-i18n="login.user">Maqaa fayyadamaa</label><input id="u" type="text" required>
+ <form id="lg" style="max-width:380px" onsubmit="return false"><label for="u" data-i18n="login.user">Maqaa fayyadamaa</label><input id="u" type="text" required>
 <label for="p" data-i18n="login.pass">Jecha icciitii</label><input id="p" type="password" required><button class="go" data-i18n="login.btn">Seeni</button><div id="le"></div></form>
 
 <div id="app" hidden>
@@ -41,7 +41,7 @@
 <section id="sec-msgs" hidden>
  <h2 data-i18n="msgs.title">Suggestion / ergaa hojjettootaa</h2>
  <div class="grid2">
-  <form id="mf" class="panel">
+  <form id="mf" class="panel" onsubmit="return false">
    <label for="mto" data-i18n="msgs.to">Ergamaaf</label><select id="mto" name="to_user_id" required></select>
    <label for="mbody" data-i18n="msgs.body">Ergaa / suggestion</label><textarea id="mbody" name="body" rows="4" required></textarea>
    <label for="mfiles" data-i18n="msgs.files">Faayilii (hanga 3)</label><input id="mfiles" name="files" type="file" multiple>
@@ -56,7 +56,7 @@
 
  <div class="panel" style="margin-bottom:1rem">
   <h3 data-i18n="region.manage">Naannoo bulchi</h3>
-  <form id="rf">
+   <form id="rf" onsubmit="return false">
    <div class="row">
     <div><label for="rrt" data-i18n="region.type">Gosa</label>
      <select id="rrt">
@@ -66,51 +66,65 @@
       <option value="subcity" data-i18n="region.subCity">Kutaa Magaalaa</option>
       <option value="woreda" data-i18n="region.woreda">Aanaa</option>
      </select></div>
-    <div><label for="rname" data-i18n="region.name">Maqaa</label><input id="rname" required></div>
+    <div><label id="rnameLabel" for="rname" data-i18n="region.nameRegion">Name of region</label><input id="rname" required></div>
    </div>
    <div id="rp-state" class="row" hidden><div><label for="rstate" data-i18n="region.state">Naannoo</label><select id="rstate"></select></div></div>
-   <div id="rp-city" class="row" hidden><div><label for="rcity" data-i18n="region.city">Magaalaa</label><select id="rcity"></select></div></div>
-   <div id="rp-wt" class="row" hidden><div><label for="rwt" data-i18n="region.woredaUnder">Aanaa jalatti</label>
-    <select id="rwt"><option value="zone" data-i18n="region.zone">Godina</option><option value="city" data-i18n="region.city">Magaalaa</option></select></div></div>
+   <div id="rp-wt" class="row" hidden><div><label for="rwt" data-i18n="region.woredaUnder">Bakka hojii</label>
+    <select id="rwt"><option value="subcity" data-i18n="region.city">Magaalaa</option><option value="zone" data-i18n="region.zone">Godina</option></select></div></div>
    <div id="rp-zone" class="row" hidden><div><label for="rzone" data-i18n="region.zone">Godina</label><select id="rzone"></select></div></div>
-   <div id="rp-sub" class="row" hidden><div><label for="rsub" data-i18n="region.subCity">Kutaa Magaalaa</label><select id="rsub"></select></div></div>
-   <button class="go" type="submit" data-i18n="region.add">Dabali</button>
+   <div id="rp-city" class="row" hidden><div><label for="rcity" data-i18n="region.city">Magaalaa</label><select id="rcity"></select></div></div>
+    <div id="rp-sub" class="row" hidden><div><label for="rsub" data-i18n="region.subCity">Kutaa Magaalaa</label><select id="rsub"></select></div></div>
+    <p class="lead" id="rhint" style="margin:.25rem 0 0"></p>
+    <button class="go" type="submit" id="rsave" data-i18n="region.add">Dabali</button>
    <div id="rres" aria-live="polite"></div>
   </form>
-  <div class="scroll" style="margin-top:1rem"><div id="rlist"></div></div>
- </div>
+   <div class="scroll" style="margin-top:1rem"><div id="rlist"></div></div>
+  </div>
 
- <div class="panel scroll"><table id="ut"></table></div>
+  <div class="panel" style="margin-bottom:1rem">
+   <h3 data-i18n="users.office">Waajjira</h3>
+   <form id="offf" onsubmit="return false">
+    <input type="hidden" id="offid">
+    <div class="row"><div><label for="offname" data-i18n="users.name">Maqaa</label><input id="offname" required></div></div>
+    <button class="go" type="submit" id="offsave" data-i18n="users.add">Dabali</button>
+    <button type="button" class="go" id="offcancel" data-i18n="users.cancel" hidden>Dhiisi</button>
+    <div id="offres" aria-live="polite"></div>
+   </form>
+   <div id="offlist" class="scroll" style="margin-top:.75rem"></div>
+  </div>
+
+  <div class="panel scroll"><table id="ut"></table></div>
 
  <div class="panel" style="margin-top:1rem">
   <h3 id="ufh">Fayyadamaa haaraa dabali</h3>
-  <form id="uf">
-   <input type="hidden" id="uid">
-   <div class="row"><div><label for="un" data-i18n="users.name">Maqaa</label><input id="un" required></div>
+   <form id="uf" onsubmit="return false">
+    <input type="hidden" id="uid">
+    <input type="hidden" id="ul">
+    <div class="row"><div><label for="un" data-i18n="users.fullName">Maqaa guutuu</label><input id="un" required></div>
     <div><label for="uu" data-i18n="users.username">Maqaa fayyadamaa</label><input id="uu" required></div></div>
    <div class="row"><div><label for="uemail" data-i18n="users.email">Email</label><input id="uemail" type="email" required></div>
     <div><label for="up" data-i18n="users.password">Jecha icciitii</label><input id="up" type="password" data-i18n-ph="users.passwordPh" placeholder="(jijjiiruu yoo barbaadde qofa)"></div></div>
    <div class="row"><div><label for="ur" data-i18n="users.role">Gahee</label><select id="ur" required></select></div>
     <div id="rw-office"><label for="uo" data-i18n="users.office">Waajjira</label><select id="uo"></select></div></div>
-    <div class="row" id="rw-level"><div><label for="ul" data-i18n="users.level">Sadarkaa</label><select id="ul"><option value="aanaa" data-i18n="level.aanaa">Aanaa</option><option value="kutaa_magaalaa" data-i18n="level.kutaa_magaalaa">Kutaa Magaalaa</option><option value="magaalaa" data-i18n="level.magaalaa">Magaalaa</option><option value="godina" data-i18n="level.godina">Godina</option><option value="naannoo" data-i18n="level.naannoo">Naannoo</option></select></div>
-    <div><label for="urank" data-i18n="users.rank">Sadarkaa hojii</label><input id="urank"></div></div>
-   <div class="row" id="rw-country"><div><label for="ucountry" data-i18n="users.country">Biyya</label><input id="ucountry" value="Itoophiyaa" readonly></div>
-    <div id="rw-regiontype"><label for="urt" data-i18n="users.regionType">Gosa naannoo</label>
-    <select id="urt" required><option value="">-</option><option value="state" data-i18n="region.state">Naannoo</option><option value="zone" data-i18n="region.zone">Godina</option><option value="city" data-i18n="region.city">Magaalaa</option></select></div></div>
-   <div class="row" id="rw-state" hidden>
-    <div><label for="ustate" data-i18n="region.state">Naannoo</label><select id="ustate"></select></div>
-   </div>
-   <div class="row" id="rw-zonecity" hidden>
+    <h3 style="margin:0" data-i18n="users.workplace">Iddoo hojii</h3>
+     <div class="row" id="rw-country"><div><label for="ucountry" data-i18n="users.country">Biyya</label><input id="ucountry" value="Itoophiyaa" readonly></div></div>
+    <div class="row" id="rw-state" hidden>
+     <div><label for="ustate" data-i18n="users.stateRegion">Naannoo / Region</label><select id="ustate"></select></div>
+    </div>
+    <div class="row" id="rw-zonecitypick" hidden>
+     <div><label for="urt" data-i18n="users.zoneCity">Godina / Magaalaa:-</label><select id="urt"><option value="">—</option><option value="city" data-i18n="region.city">Magaalaa</option><option value="zone" data-i18n="region.zone">Godina</option></select></div>
+    </div>
+    <div class="row" id="rw-zonecity" hidden>
     <div id="rw-zonepick"><label for="uzone" data-i18n="region.zone">Godina</label><select id="uzone"></select></div>
     <div id="rw-citypick"><label for="ucity" data-i18n="region.city">Magaalaa</label><select id="ucity"></select></div>
    </div>
    <div class="row" id="rw-subcity" hidden>
     <div><label for="usubcity" data-i18n="region.subCity">Kutaa Magaalaa</label><select id="usubcity"></select></div>
    </div>
-   <div class="row" id="rw-woreda" hidden>
-    <div id="rw-woredaZwrap"><label for="uworedaZ" data-i18n="region.woreda">Aanaa</label><select id="uworedaZ"></select></div>
-    <div id="rw-woredaCwrap"><label for="uworedaC" data-i18n="region.woreda">Aanaa</label><select id="uworedaC"></select></div>
-   </div>
+    <div class="row" id="rw-woreda" hidden>
+     <div id="rw-woredaZwrap"><label for="uworedaZ" data-i18n="region.woreda">Aanaa</label><select id="uworedaZ"></select></div>
+     <div id="rw-woredaCwrap"><label for="uworedaC" data-i18n="region.woreda">Aanaa</label><select id="uworedaC"></select></div>
+    </div>
    <button class="go" type="submit" id="ub">Dabali</button>
    <button type="button" class="go" id="uc" data-i18n="users.cancel" hidden>Dhiisi</button>
    <div id="ures" aria-live="polite"></div>
@@ -127,11 +141,13 @@ const $=s=>document.querySelector(s);let tok=sessionStorage.tok;
 const t=(k,f)=>(window.i18n?i18n.t(k,f):(f!=null?f:k));
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=(u,o={})=>{const h={Authorization:'Bearer '+tok};if(!(o.body instanceof FormData))h['Content-Type']='application/json';
- return fetch(u,{...o,headers:h}).then(async r=>{const d=await r.json();if(!r.ok)throw d;return d})};
-const ROLE_LIST=['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','monitoring','team_leader','office_head','sysadmin'];
+ return fetch(u,{...o,headers:h}).then(async r=>{const d=await r.json().catch(()=>({error:'Request failed'}));if(r.status===401){sessionStorage.clear();location='login.html';throw d} if(!r.ok)throw d;return d})};
+const ROLE_LIST=['president','zone_leader','mayor','subcity_leader','woreda_leader','city_office_head','zone_office_head','subcity_office_head','woreda_office_head','city_office_committee','zone_office_committee','subcity_office_committee','woreda_office_committee','office_committee','admin_office','monitoring','team_leader','office_head','higher_manager','sysadmin'];
 const roleLabel=r=>t('role.'+r,r), levelLabel=l=>l?t('level.'+l,l):'', kindLabel=k=>t('kind.'+k,k),
  statusLabel=s=>t('status.'+s,s), targetLabel=x=>t('target.'+x,x);
-const hasMsgs=r=>['team_leader','office_head','woreda_leader','subcity_leader','mayor'].includes(r);
+const OFFICE_HEAD_ROLES=['office_head','city_office_head','subcity_office_head','woreda_office_head','zone_office_head'];
+const OFFICE_COMMITTEE_ROLES=['office_committee','city_office_committee','subcity_office_committee','woreda_office_committee','zone_office_committee'];
+const hasMsgs=r=>['team_leader','woreda_leader','subcity_leader','mayor',...OFFICE_HEAD_ROLES,...OFFICE_COMMITTEE_ROLES].includes(r);
 
 function fillRoles(){const cur=$('#ur').value;$('#ur').innerHTML=ROLE_LIST.map(r=>`<option value="${r}">${esc(roleLabel(r))}</option>`).join('');if(cur)$('#ur').value=cur;}
 fillRoles();
@@ -147,7 +163,7 @@ function updateUserFormTitle(){$('#ufh').textContent=t(editingUser?'users.editTi
 async function start(){if(!tok)return;const role=sessionStorage.role;
  $('#lg').hidden=true;$('#app').hidden=false;$('#out').hidden=false;updateWho();updateUserFormTitle();
  $('#sec-stats').hidden=false;
- if(['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','sysadmin'].includes(role))$('#sec-rank').hidden=false;
+ if(['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','office_committee','sysadmin'].includes(role))$('#sec-rank').hidden=false;
  if(hasMsgs(role))$('#sec-msgs').hidden=false;
  if(role==='sysadmin')$('#sec-users').hidden=false;
  loadFeedback();loadStats();loadPublicMessages();
@@ -160,7 +176,7 @@ async function loadFeedback(){
   $('#t').innerHTML='<tr><th>'+esc(t('table.tracking'))+'</th><th>'+esc(t('table.office'))+'</th><th>'+esc(t('table.level'))+'</th><th>'+esc(t('table.kind'))+'</th><th>'+esc(t('table.about'))+'</th><th>'+esc(t('table.from'))+'</th><th>'+esc(t('table.status'))+'</th><th>'+esc(t('table.time'))+'</th></tr>'+
   l.map(f=>`<tr class="click" data-id="${f.id}"><td>${f.tracking_no}</td><td>${esc(f.office)}</td><td>${esc(f.location_name||levelLabel(f.level))}</td><td>${esc(kindLabel(f.kind))}</td><td>${esc(f.title)}</td><td>${esc(targetLabel(f.target_type))}</td><td><span class="tag">${esc(statusLabel(f.status))}</span></td><td>${new Date(f.created_at).toLocaleString()}${f.replied_at?'<br><small>'+esc(t('table.replied'))+': '+new Date(f.replied_at).toLocaleString()+'</small>':''}</td></tr>`).join('')||`<tr><td>${esc(t('msg.noRows'))}</td></tr>`;
   document.querySelectorAll('tr.click').forEach(r=>r.onclick=()=>show(r.dataset.id));
- }catch{sessionStorage.clear();location.reload()}
+ }catch(e){$('#t').innerHTML=`<tr><td>${esc(e.error||t('msg.error'))}</td></tr>`}
 }
 
 const barRows=(arr,label)=>{const max=Math.max(1,...arr.map(x=>x.n));
@@ -200,23 +216,59 @@ async function loadMessages(){try{const l=await api('/api/staff/messages'),me=+s
   const u=URL.createObjectURL(await r.blob());Object.assign(document.createElement('a'),{href:u,download:a.dataset.mn}).click()});
 }catch{$('#mlist').innerHTML=`<p>${esc(t('msg.error'))}</p>`}}
 
-let usersCache=[],regionsData={states:[],zones:[],cities:[],subCities:[],woredas:[]},editingUser=false;
+let usersCache=[],officesData=[],regionsData={states:[],zones:[],cities:[],subCities:[],woredas:[]},editingUser=false,editingRegion=null;
 
-async function loadOffices(){try{const o=await api('/api/offices');
- $('#uo').innerHTML='<option value="">—</option>'+o.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+async function loadOffices(){try{officesData=await api('/api/offices');
+ $('#uo').innerHTML='<option value="">—</option>'+officesData.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+ renderOffices();
 }catch{}}
+function renderOffices(){
+ const edit=(x)=>`<button class="mini" data-oedit="${x.id}">${esc(t('users.edit'))}</button>`;
+ const del=(x)=>`<button class="mini" data-odel="${x.id}">${esc(t('users.delete'))}</button>`;
+ $('#offlist').innerHTML=officesData.map(x=>`<div class="rgroup"><b>${esc(x.name)}</b> ${edit(x)} ${del(x)}</div>`).join('')||`<p class="lead">${esc(t('region.empty'))}</p>`;
+ $('#offlist').querySelectorAll('[data-oedit]').forEach(b=>b.onclick=()=>{const x=officesData.find(o=>String(o.id)===b.dataset.oedit);if(!x)return;
+  $('#offid').value=x.id;$('#offname').value=x.name;$('#offsave').textContent=t('users.edit');$('#offcancel').hidden=false;$('#offres').innerHTML='';});
+ $('#offlist').querySelectorAll('[data-odel]').forEach(b=>b.onclick=async()=>{
+  if(!confirm(t('confirm.deleteUser')))return;
+  try{await api('/api/staff/offices/'+b.dataset.odel,{method:'DELETE'});resetOfficeForm();await loadOffices();loadUsers()}
+  catch(x){$('#offres').innerHTML=`<div class="msg">${esc(x.error||t('msg.error'))}</div>`}});
+}
+function resetOfficeForm(){$('#offf').reset();$('#offid').value='';$('#offsave').textContent=t('users.add');$('#offcancel').hidden=true;$('#offres').innerHTML=''}
+$('#offcancel').onclick=resetOfficeForm;
+$('#offf').onsubmit=async e=>{e.preventDefault();$('#offres').innerHTML='';
+ const id=$('#offid').value,name=$('#offname').value.trim();
+ try{await api(id?'/api/staff/offices/'+id:'/api/staff/offices',{method:id?'PUT':'POST',body:JSON.stringify({name})});
+  resetOfficeForm();await loadOffices();loadUsers();$('#offres').innerHTML=`<div class="msg">${esc(t('msg.saved'))}</div>`}
+ catch(x){$('#offres').innerHTML=`<div class="msg">${esc(x.error||t('msg.error'))}</div>`}
+};
 
 async function loadRegions(){try{regionsData=await api('/api/staff/regions');fillRegionSelects();renderRegions()}catch{}}
 function fillRegionSelects(){
- $('#ustate').innerHTML='<option value="">—</option>'+(regionsData.states||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
- filterZones();filterCities();
- const zodds='<option value="">—</option>'+(regionsData.zones||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
- const codds='<option value="">—</option>'+(regionsData.cities||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
- $('#rzone').innerHTML=zodds;
- $('#rcity').innerHTML=codds;
- $('#uworedaZ').innerHTML='<option value="">—</option>';
- $('#uworedaC').innerHTML='<option value="">—</option>';
- $('#rsub').innerHTML='<option value="">—</option>';
+ const sodds='<option value="">—</option>'+(regionsData.states||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+ $('#ustate').innerHTML=sodds;$('#rstate').innerHTML=sodds;
+ filterZones();filterCities();filterManageZones();filterManageCities();
+  $('#uworedaZ').innerHTML='<option value="">—</option>';
+  $('#uworedaC').innerHTML='<option value="">—</option>';
+  $('#rsub').innerHTML='<option value="">—</option>';
+}
+function filterManageZones(){
+ const sid=$('#rstate').value,cur=$('#rzone').value;
+ const z=(regionsData.zones||[]).filter(x=>!sid||String(x.state_id)===sid);
+ $('#rzone').innerHTML='<option value="">—</option>'+z.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+ if(z.some(x=>String(x.id)===cur))$('#rzone').value=cur;
+}
+function filterManageCities(){
+ const sid=$('#rstate').value,cur=$('#rcity').value;
+ const c=(regionsData.cities||[]).filter(x=>!sid||String(x.state_id)===sid);
+ $('#rcity').innerHTML='<option value="">—</option>'+c.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+ if(c.some(x=>String(x.id)===cur))$('#rcity').value=cur;
+ filterManageSubs();
+}
+function filterManageSubs(){
+ const cid=$('#rcity').value,cur=$('#rsub').value;
+ const sc=(regionsData.subCities||[]).filter(s=>String(s.city_id)===cid);
+ $('#rsub').innerHTML='<option value="">—</option>'+sc.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+ if(sc.some(x=>String(x.id)===cur))$('#rsub').value=cur;
 }
 function filterZones(){
  const sid=$('#ustate').value,cur=$('#uzone').value;
@@ -254,90 +306,128 @@ function subWoredas(){
 $('#ustate').onchange=()=>{filterZones();filterCities()};
 $('#uzone').onchange=zoneWoredas;$('#ucity').onchange=citySubs;$('#usubcity').onchange=subWoredas;
 function visible(id,on){const el=$(id);if(el)el.hidden=!on}
+const NEEDS_TYPE_ROLES=['woreda_leader','woreda_office_head','woreda_office_committee','sysadmin'];
 function applyRoleForm(){
  const r=$('#ur').value;
- const leaders=['president','zone_leader','mayor','subcity_leader','woreda_leader'];
- const leader=leaders.includes(r);
- const fixed={president:'state',zone_leader:'zone',mayor:'city',subcity_leader:'city',woreda_leader:'city'};
- const fixedLevel={president:'naannoo',zone_leader:'godina',mayor:'magaalaa',subcity_leader:'kutaa_magaalaa',woreda_leader:'aanaa'};
- if(leader){$('#urt').value=fixed[r];$('#ul').value=fixedLevel[r]}
- const v=$('#urt').value;
- visible('#rw-level',!leader);
- visible('#rw-office',!leader&&['sysadmin','monitoring','higher_manager','admin_office','team_leader','office_head'].includes(r));
+ const fixed={president:'state',zone_leader:'zone',mayor:'city',subcity_leader:'city',city_office_head:'city',zone_office_head:'zone',subcity_office_head:'city',city_office_committee:'city',zone_office_committee:'zone',subcity_office_committee:'city'};
+ const needsType=NEEDS_TYPE_ROLES.includes(r);
+ const showOffice=OFFICE_HEAD_ROLES.includes(r)||OFFICE_COMMITTEE_ROLES.includes(r)||['sysadmin','admin_office','team_leader','office_head','higher_manager'].includes(r);
+ const showSubcity=['subcity_leader','subcity_office_head','subcity_office_committee','woreda_leader','woreda_office_head','woreda_office_committee','sysadmin'].includes(r);
+ const showWoreda=['woreda_leader','woreda_office_head','woreda_office_committee','sysadmin'].includes(r);
+ let v=$('#urt').value;
+ if(fixed[r])v=fixed[r];
+ else if(needsType&&!['city','zone'].includes(v))v=r==='sysadmin'?'':(roleDefaults(r)?.region_type||'city');
+ else if(!needsType)v='';
+ $('#urt').value=v;
+ visible('#rw-zonecitypick',needsType);
+ visible('#rw-office',showOffice);
  visible('#rw-country',true);
- visible('#rw-regiontype',!leader);
- visible('#rw-state',v==='state'||v==='zone'||v==='city');
- visible('#rw-zonecity',v==='zone'||v==='city');
- visible('#rw-zonepick',v==='zone'&&(!leader||r==='zone_leader'));
+ visible('#rw-regiontype',false);
+ visible('#rw-state',true);
+ visible('#rw-zonecity',v==='city'||v==='zone');
+ visible('#rw-zonepick',v==='zone');
  visible('#rw-citypick',v==='city');
- visible('#rw-subcity',v==='city'&&(!leader||r==='subcity_leader'||r==='woreda_leader'));
- visible('#rw-woreda',v==='zone'||v==='city');
- visible('#rw-woredaZwrap',v==='zone');
- visible('#rw-woredaCwrap',v==='city'&&(!leader||r==='woreda_leader'));
+ visible('#rw-subcity',v==='city'&&showSubcity);
+ visible('#rw-woreda',showWoreda&&(v==='city'||v==='zone'));
+ visible('#rw-woredaZwrap',showWoreda&&v==='zone');
+ visible('#rw-woredaCwrap',showWoreda&&v==='city');
  if(v==='zone'||v==='city'){filterZones();filterCities()}
- if(r==='president'){visible('#rw-state',true);visible('#rw-zonecity',false);visible('#rw-subcity',false);visible('#rw-woreda',false)}
- if(r==='mayor'){visible('#rw-state',true);visible('#rw-zonepick',false);visible('#rw-citypick',true);visible('#rw-subcity',false);visible('#rw-woreda',false)}
- if(r==='subcity_leader'){visible('#rw-state',true);visible('#rw-zonepick',false);visible('#rw-citypick',true);visible('#rw-subcity',true);visible('#rw-woreda',false)}
- if(r==='woreda_leader'){visible('#rw-state',true);visible('#rw-zonepick',false);visible('#rw-citypick',true);visible('#rw-subcity',true);visible('#rw-woreda',true);visible('#rw-woredaZwrap',false);visible('#rw-woredaCwrap',true)}
 }
+
 $('#ur').onchange=applyRoleForm;
 $('#urt').onchange=applyRoleForm;
 applyRoleForm();
 
 function regionFormToggle(){
  const type=$('#rrt').value,under=$('#rwt').value;
- $('#rp-state').hidden=!(type==='zone'||type==='city');
- $('#rp-city').hidden=!(type==='subcity'||(type==='woreda'&&under==='city'));
- $('#rp-sub').hidden=!(type==='woreda'&&under==='city');
- $('#rp-wt').hidden=type!=='woreda';
- $('#rp-zone').hidden=!(type==='woreda'&&under==='zone');
+ visible('#rp-state',type==='zone'||type==='city');
+ visible('#rp-wt',type==='woreda');
+ visible('#rp-zone',type==='woreda'&&under==='zone');
+ visible('#rp-city',type==='subcity'||(type==='woreda'&&under==='subcity'));
+ visible('#rp-sub',type==='woreda'&&under==='subcity');
+ $('#rstate').required=$('#rp-state').hidden===false;
+ $('#rzone').required=$('#rp-zone').hidden===false;
+ $('#rcity').required=$('#rp-city').hidden===false;
+ $('#rsub').required=$('#rp-sub').hidden===false;
+ const hint=$('#rhint');
+ if(type==='city')hint.textContent='City: select Region.';
+ else if(type==='subcity')hint.textContent='Sub-city: select City.';
+ else if(type==='zone')hint.textContent='Zone: select Region.';
+ else if(type==='woreda'&&under==='subcity')hint.textContent='Woreda under City: shows City + Sub-city (Zone hidden).';
+ else if(type==='woreda'&&under==='zone')hint.textContent='Woreda under Zone: shows Zone only (City/Sub-city hidden).';
+ else hint.textContent='';
+ if(!$('#rp-zone').hidden)filterManageZones();
+ if(!$('#rp-city').hidden)filterManageCities();
 }
 $('#rrt').onchange=regionFormToggle;$('#rwt').onchange=regionFormToggle;
-$('#rcity').onchange=()=>{
- const cid=$('#rcity').value;
- $('#rsub').innerHTML='<option value="">—</option>'+regionsData.subCities.filter(s=>String(s.city_id)===cid).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
-};
+$('#rstate').onchange=()=>{filterManageZones();filterManageCities()};
+$('#rcity').onchange=filterManageSubs;
 $('#rf').onsubmit=async e=>{e.preventDefault();$('#rres').innerHTML='';
- const type=$('#rrt').value,name=$('#rname').value.trim(),body={type,name};
- if(type==='zone'||type==='city')body.state_id=$('#rstate')?$('#rstate').value||null:null;
- if(type==='subcity')body.city_id=$('#rcity').value||null;
- if(type==='woreda'){
-  body.under=$('#rwt').value;
-  if(body.under==='zone')body.zone_id=$('#rzone').value||null;
-  else{body.city_id=$('#rcity').value||null;body.sub_city_id=$('#rsub').value||null}
- }
- try{await api('/api/staff/regions',{method:'POST',body:JSON.stringify(body)});
-  e.target.reset();regionFormToggle();await loadRegions();
+  const type=$('#rrt').value,name=$('#rname').value.trim(),body={type,name};
+  if(type!=='state')body.state_id=$('#rstate').value||null;
+  if(type==='subcity')body.city_id=$('#rcity').value||null;
+  if(type==='woreda'){
+   body.under=$('#rwt').value;
+   if(body.under==='zone')body.zone_id=$('#rzone').value||null;
+    else{
+     body.city_id=$('#rcity').value||null;
+     body.sub_city_id=$('#rsub').value||null;
+    }
+  }
+ try{await api(editingRegion?`/api/staff/regions/${editingRegion.type}/${editingRegion.id}`:'/api/staff/regions',{method:editingRegion?'PUT':'POST',body:JSON.stringify(body)});
+  resetRegionForm();await loadRegions();loadUsers();
   $('#rres').innerHTML=`<div class="msg">${esc(t('msg.saved'))}</div>`;
  }catch(x){$('#rres').innerHTML=`<div class="msg">${esc(x.error||t('msg.error'))}</div>`}
 };
+function resetRegionForm(){editingRegion=null;$('#rf').reset();$('#rrt').value='state';$('#rsave').textContent=t('region.add');regionFormToggle()}
 function renderRegions(){
  const st=regionsData.states||[],z=regionsData.zones,c=regionsData.cities,sc=regionsData.subCities,w=regionsData.woredas;
  const del=(type,id)=>`<button class="mini" data-rdel="${type}:${id}">${esc(t('users.delete'))}</button>`;
+ const edi=(type,id)=>`<button class="mini" data-redit="${type}:${id}">${esc(t('users.edit'))}</button>`;
  let html='';
- if(st.length)html+=`<h3>${esc(t('region.state'))}</h3>`+st.map(s=>`<div class="rgroup"><b>${esc(s.name)}</b> ${del('state',s.id)}</div>`).join('');
+ if(st.length)html+=`<h3>${esc(t('region.state'))}</h3>`+st.map(s=>`<div class="rgroup"><b>${esc(s.name)}</b> ${edi('state',s.id)} ${del('state',s.id)}</div>`).join('');
  if(z.length)html+=`<h3>${esc(t('region.zone'))}</h3>`+z.map(zone=>{
   const ws=w.filter(x=>x.region_type==='zone'&&x.zone_id===zone.id);
   const stName=(st.find(s=>s.id===zone.state_id)||{}).name;
-  return `<div class="rgroup"><b>${esc(zone.name)}</b>${stName?' <small>('+esc(stName)+')</small>':''} ${del('zone',zone.id)}`+
-   (ws.length?`<ul>${ws.map(x=>`<li>${esc(x.name)} ${del('woreda',x.id)}</li>`).join('')}</ul>`:'')+`</div>`;
+  return `<div class="rgroup"><b>${esc(zone.name)}</b>${stName?' <small>('+esc(stName)+')</small>':''} ${edi('zone',zone.id)} ${del('zone',zone.id)}`+
+   (ws.length?`<ul>${ws.map(x=>`<li>${esc(x.name)} ${edi('woreda',x.id)} ${del('woreda',x.id)}</li>`).join('')}</ul>`:'')+`</div>`;
  }).join('');
- if(c.length)html+=`<h3>${esc(t('region.city'))}</h3>`+c.map(city=>{
-  const subs=sc.filter(s=>s.city_id===city.id);
-  const stName=(st.find(s=>s.id===city.state_id)||{}).name;
-  const subsHtml=subs.map(s=>{
-   const ws=w.filter(x=>x.region_type==='city'&&x.sub_city_id===s.id);
-   return `<div class="rsub"><b>${esc(s.name)}</b> ${del('subcity',s.id)}`+
-    (ws.length?`<ul>${ws.map(x=>`<li>${esc(x.name)} ${del('woreda',x.id)}</li>`).join('')}</ul>`:'')+`</div>`;
+  if(c.length)html+=`<h3>${esc(t('region.city'))}</h3>`+c.map(city=>{
+   const subs=sc.filter(s=>s.city_id===city.id);
+   const stName=(st.find(s=>s.id===city.state_id)||{}).name;
+   const subsHtml=subs.map(s=>{
+    const ws=w.filter(x=>x.region_type==='city'&&x.sub_city_id===s.id);
+    return `<div class="rsub"><b>${esc(s.name)}</b> ${edi('subcity',s.id)} ${del('subcity',s.id)}`+
+     (ws.length?`<ul>${ws.map(x=>`<li>${esc(x.name)} ${edi('woreda',x.id)} ${del('woreda',x.id)}</li>`).join('')}</ul>`:'')+`</div>`;
+   }).join('');
+   return `<div class="rgroup"><b>${esc(city.name)}</b>${stName?' <small>('+esc(stName)+')</small>':''} ${edi('city',city.id)} ${del('city',city.id)}<div class="rsubs">${subsHtml||'<p class="lead">-</p>'}</div></div>`;
   }).join('');
-  return `<div class="rgroup"><b>${esc(city.name)}</b>${stName?' <small>('+esc(stName)+')</small>':''} ${del('city',city.id)}<div class="rsubs">${subsHtml||'<p class="lead">-</p>'}</div></div>`;
- }).join('');
  $('#rlist').innerHTML=html||`<p>${esc(t('region.empty'))}</p>`;
  $('#rlist').querySelectorAll('[data-rdel]').forEach(b=>b.onclick=async()=>{
   const [type,id]=b.dataset.rdel.split(':');
   if(!confirm(t('region.confirmDelete')))return;
   try{await api(`/api/staff/regions/${type}/${id}`,{method:'DELETE'});await loadRegions();loadUsers()}
   catch(x){$('#rres').innerHTML=`<div class="msg">${esc(x.error||t('msg.error'))}</div>`}
+ });
+ $('#rlist').querySelectorAll('[data-redit]').forEach(b=>b.onclick=()=>{
+  const [type,id]=b.dataset.redit.split(':');
+  let item=null,stateId='',zoneId='',cityId='',subId='',under='subcity';
+  if(type==='state')item=(regionsData.states||[]).find(x=>String(x.id)===id);
+  if(type==='zone'){item=(regionsData.zones||[]).find(x=>String(x.id)===id);stateId=item?.state_id||''}
+  if(type==='city'){item=(regionsData.cities||[]).find(x=>String(x.id)===id);stateId=item?.state_id||''}
+  if(type==='subcity'){item=(regionsData.subCities||[]).find(x=>String(x.id)===id);cityId=item?.city_id||'';const city=(regionsData.cities||[]).find(x=>x.id===cityId);stateId=city?.state_id||''}
+  if(type==='woreda'){
+   item=(regionsData.woredas||[]).find(x=>String(x.id)===id);
+   if(item?.region_type==='zone'){under='zone';zoneId=item.zone_id||'';const zone=(regionsData.zones||[]).find(x=>x.id===zoneId);stateId=zone?.state_id||''}
+   else{subId=item?.sub_city_id||'';const sc=(regionsData.subCities||[]).find(x=>x.id===subId);cityId=sc?.city_id||'';const city=(regionsData.cities||[]).find(x=>x.id===cityId);stateId=city?.state_id||''}
+  }
+  if(!item)return;
+  editingRegion={type,id};
+  $('#rrt').value=type;$('#rname').value=item.name||'';$('#rstate').value=stateId;
+  $('#rwt').value=under;$('#rzone').value=zoneId;$('#rcity').value=cityId;$('#rsub').value=subId;
+  filterManageZones();filterManageCities();
+  $('#rzone').value=zoneId;$('#rcity').value=cityId;filterManageSubs();$('#rsub').value=subId;
+  regionFormToggle();$('#rsave').textContent=t('users.edit');$('#rres').innerHTML='';
  });
 }
 
@@ -347,18 +437,26 @@ function regionText(u){
  if(u.region_type==='city')return [u.state_name?t('region.state')+': '+u.state_name:'',u.city_name?t('region.city')+': '+u.city_name:'',u.sub_city_name?t('region.subCity')+': '+u.sub_city_name:'',u.woreda_name?t('region.woreda')+': '+u.woreda_name:''].filter(Boolean).join(' / ');
  return '';
 }
+function roleDefaults(r){
+ if(r==='city_office_head'||r==='city_office_committee')return {region_type:'city',level:'magaalaa'};
+ if(r==='zone_office_head'||r==='zone_office_committee')return {region_type:'zone',level:'godina'};
+ if(r==='subcity_office_head'||r==='subcity_office_committee')return {region_type:'city',level:'kutaa_magaalaa'};
+ if(r==='woreda_office_head'||r==='woreda_office_committee')return {region_type:'city',level:'aanaa'};
+ return null;
+}
 async function loadUsers(){try{usersCache=await api('/api/staff/users');renderUsers()}catch{}}
 function renderUsers(){const l=usersCache;
- $('#ut').innerHTML='<tr><th>#</th><th>'+esc(t('users.name'))+'</th><th>'+esc(t('users.username'))+'</th><th>'+esc(t('users.email'))+'</th><th>'+esc(t('users.role'))+'</th><th>'+esc(t('users.office'))+'</th><th>'+esc(t('users.level'))+'</th><th>'+esc(t('table.region'))+'</th><th>'+esc(t('table.rank'))+'</th><th></th></tr>'+
-  l.map(u=>`<tr><td>${u.id}</td><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${esc(u.email||'')}</td><td>${esc(roleLabel(u.role))}</td><td>${esc(u.office||'')}</td><td>${esc(levelLabel(u.level))}</td><td>${esc(regionText(u))}</td><td>${esc(u.rank||'')}</td><td><button class="mini" data-edit="${u.id}">${esc(t('users.edit'))}</button> <button class="mini" data-del="${u.id}">${esc(t('users.delete'))}</button></td></tr>`).join('');
+ $('#ut').innerHTML='<tr><th>#</th><th>'+esc(t('users.name'))+'</th><th>'+esc(t('users.username'))+'</th><th>'+esc(t('users.email'))+'</th><th>'+esc(t('users.role'))+'</th><th>'+esc(t('users.office'))+'</th><th>'+esc(t('users.level'))+'</th><th>'+esc(t('table.region'))+'</th><th></th></tr>'+
+  l.map(u=>`<tr><td>${u.id}</td><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${esc(u.email||'')}</td><td>${esc(roleLabel(u.role))}</td><td>${esc(u.office||'')}</td><td>${esc(levelLabel(u.level))}</td><td>${esc(regionText(u))}</td><td><button class="mini" data-edit="${u.id}">${esc(t('users.edit'))}</button> <button class="mini" data-del="${u.id}">${esc(t('users.delete'))}</button></td></tr>`).join('');
  $('#ut').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const u=usersCache.find(x=>x.id==b.dataset.edit);if(!u)return;
   editingUser=true;updateUserFormTitle();
-   $('#uid').value=u.id;$('#un').value=u.name;$('#uu').value=u.username;$('#uemail').value=u.email||'';$('#up').value='';$('#ur').value=u.role;$('#uo').value=u.office_id||'';$('#ul').value=u.level||'';$('#urank').value=u.rank||'';
-   $('#urt').value=u.region_type||'';applyRoleForm();
+   $('#uid').value=u.id;$('#un').value=u.name;$('#uu').value=u.username;$('#uemail').value=u.email||'';$('#up').value='';$('#ur').value=u.role;$('#uo').value=u.office_id||'';$('#ul').value=u.level||'';
+   $('#urt').value=u.region_type||'';$('#ul').value=u.level||'';
    $('#ustate').value=u.state_id||'';filterZones();filterCities();
-   $('#ul').value=u.level||'';
+   $('#uzone').value='';$('#ucity').value='';$('#usubcity').value='';$('#uworedaZ').value='';$('#uworedaC').value='';
   if(u.region_type==='zone'){$('#uzone').value=u.zone_id||'';zoneWoredas();$('#uworedaZ').value=u.woreda_id||''}
   else if(u.region_type==='city'){$('#ucity').value=u.city_id||'';citySubs();$('#usubcity').value=u.sub_city_id||'';subWoredas();$('#uworedaC').value=u.woreda_id||''}
+  applyRoleForm();
   $('#uc').hidden=false;$('#ures').innerHTML='';$('#uf').scrollIntoView({behavior:'smooth'})});
  $('#ut').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
   if(!confirm(t('confirm.deleteUser')))return;
@@ -367,16 +465,27 @@ function renderUsers(){const l=usersCache;
 }
 function resetUserForm(){$('#uf').reset();$('#uid').value='';editingUser=false;updateUserFormTitle();$('#uc').hidden=true;$('#ures').innerHTML='';
   $('#ucountry').value='Itoophiyaa';
-  $('#ur').value=ROLE_LIST[0];$('#ustate').value='';$('#uzone').value='';$('#ucity').value='';$('#usubcity').value='';$('#uworedaZ').value='';$('#uworedaC').value='';$('#urank').value='';
+  $('#ur').value=ROLE_LIST[0];$('#ustate').value='';$('#uzone').value='';$('#ucity').value='';$('#usubcity').value='';$('#uworedaZ').value='';$('#uworedaC').value='';
   $('#urt').value='';applyRoleForm();}
 $('#uc').onclick=resetUserForm;
 $('#uf').onsubmit=async e=>{e.preventDefault();$('#ures').innerHTML='';
- const id=$('#uid').value,rt=$('#urt').value,email=$('#uemail').value.trim();
- const body={name:$('#un').value,username:$('#uu').value,email:email,role:$('#ur').value,office_id:$('#uo').value||null,level:$('#ul').value||null,rank:$('#urank').value||null,region_type:rt||null};
- if(!id){if(!body.email||!body.region_type)throw{error:'Bakka duwwaa guuti'}; if(!body.password)throw{error:'Jecha icciitii barbaachisa'};}
+ const r=$('#ur').value,email=$('#uemail').value.trim();
+ const rt=$('#urt').value;
+ const id=$('#uid').value;
+ const body={name:$('#un').value.trim(),username:$('#uu').value.trim(),email:email,role:r,office_id:$('#uo').value||null,level:$('#ul').value||null,region_type:rt||null};
+ if(!id){if(!body.name||!body.username||!body.email||!body.password||!body.role)throw{error:'Bakka duwwaa guuti'};}
+ if([...OFFICE_HEAD_ROLES,...OFFICE_COMMITTEE_ROLES].includes(r)&&!body.office_id){$('#ures').innerHTML=`<div class="msg">${esc(t('msg.fillAll'))}</div>`;return}
  body.state_id=$('#ustate')?$('#ustate').value||null:null;
  if(rt==='zone'){body.zone_id=$('#uzone').value||null;body.woreda_id=$('#uworedaZ').value||null}
  else if(rt==='city'){body.city_id=$('#ucity').value||null;body.sub_city_id=$('#usubcity').value||null;body.woreda_id=$('#uworedaC').value||null}
+  if(['city_office_head','city_office_committee'].includes(r)&&!body.city_id){ $('#ures').innerHTML=`<div class="msg">${esc(t('msg.fillAll'))}</div>`;return }
+  if(['zone_office_head','zone_office_committee','zone_leader'].includes(r)&&!body.zone_id){ $('#ures').innerHTML=`<div class="msg">${esc(t('msg.fillAll'))}</div>`;return }
+  if(['subcity_office_head','subcity_office_committee','subcity_leader'].includes(r)&&(!body.city_id||!body.sub_city_id)){ $('#ures').innerHTML=`<div class="msg">${esc(t('msg.fillAll'))}</div>`;return }
+  if(['woreda_office_head','woreda_office_committee','woreda_leader'].includes(r)){
+   const ok=(rt==='zone'&&body.zone_id&&body.woreda_id)||(rt==='city'&&body.city_id&&body.woreda_id);
+   if(!ok){$('#ures').innerHTML=`<div class="msg">${esc(t('msg.fillAll'))}</div>`;return}
+  }
+ if(!id && !body.region_type && !['sysadmin'].includes(r)){ /* allow non-region roles */ }
  if($('#up').value)body.password=$('#up').value;
  try{
   if(id)await api('/api/staff/users/'+id,{method:'PUT',body:JSON.stringify(body)});
@@ -403,7 +512,7 @@ document.addEventListener('langchange',()=>{
   const role=sessionStorage.role;
   if(hasMsgs(role)){loadRecipients();loadMessages()}
   if(role==='sysadmin'){renderUsers();renderRegions()}
-  if(['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','sysadmin'].includes(role))loadRanking();
+  if(['president','zone_leader','mayor','subcity_leader','woreda_leader','higher_manager','admin_office','office_committee','sysadmin'].includes(role))loadRanking();
  }
 });
 
